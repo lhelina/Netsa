@@ -8,6 +8,7 @@ class AppCard extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.glyph = '♡',
+    this.icon,
     this.tile = false,
     this.trailing,
     super.key,
@@ -16,6 +17,7 @@ class AppCard extends StatelessWidget {
   final String title;
   final String? subtitle;
   final String glyph;
+  final IconData? icon;
   final bool tile;
   final Widget? trailing;
   final VoidCallback onTap;
@@ -32,7 +34,7 @@ class AppCard extends StatelessWidget {
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _Glyph(value: glyph),
+                    _Glyph(value: glyph, icon: icon),
                     const SizedBox(height: 10),
                     Text(title, style: Theme.of(context).textTheme.titleLarge),
                     if (subtitle != null) ...[
@@ -46,7 +48,7 @@ class AppCard extends StatelessWidget {
                 )
               : Row(
                   children: [
-                    _Glyph(value: glyph),
+                    _Glyph(value: glyph, icon: icon),
                     const SizedBox(width: 13),
                     Expanded(
                       child: Column(
@@ -77,9 +79,10 @@ class AppCard extends StatelessWidget {
 }
 
 class _Glyph extends StatelessWidget {
-  const _Glyph({required this.value});
+  const _Glyph({required this.value, this.icon});
 
   final String value;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -91,10 +94,12 @@ class _Glyph extends StatelessWidget {
         color: AppColors.lightPurple,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Text(
-        value,
-        style: const TextStyle(fontSize: 21, color: AppColors.purple),
-      ),
+      child: icon != null
+          ? Icon(icon, size: 22, color: AppColors.purple)
+          : Text(
+              value,
+              style: const TextStyle(fontSize: 21, color: AppColors.purple),
+            ),
     );
   }
 }

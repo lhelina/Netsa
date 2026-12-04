@@ -15,120 +15,86 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DemoPage(
-      state: state,
-      kicker: 'ነፃ · Freedom',
-      title: 'Safety.\nOn your terms.',
-      description: 'Private support. Your language. Your choice.',
-      header: false,
-      children: [
-        const Row(
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const _NetsaWordmark(),
+            const SizedBox(height: 64),
             Text(
-              'netsa',
-              style: TextStyle(
-                color: AppColors.purple,
-                fontSize: 38,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -3,
-              ),
+              'Safety.\nOn your terms.',
+              style: Theme.of(context).textTheme.headlineLarge,
             ),
+            const SizedBox(height: 16),
             Text(
-              '.',
-              style: TextStyle(
-                color: AppColors.secondary,
-                fontSize: 38,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -3,
+              'Find support, understand your options, and choose your next step.',
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 32),
+            const Divider(color: AppColors.border),
+            const SizedBox(height: 16),
+            const _WelcomeDetail(
+              icon: Icons.person_outline,
+              text: 'Explore without creating an account',
+            ),
+            const _WelcomeDetail(
+              icon: Icons.translate_outlined,
+              text: 'Choose the language for AI replies',
+            ),
+            const SizedBox(height: 32),
+            AppButton(
+              label: 'Get started',
+              onPressed: () => state.navigate('language'),
+            ),
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton(
+                onPressed: () => state.navigate('home'),
+                child: const Text('Explore without an account'),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 14),
-        const Center(child: _ProtectiveFlower()),
-        const SizedBox(height: 8),
-        const Text(
-          'A SPACE OF YOUR OWN',
-          style: TextStyle(
-            color: AppColors.secondary,
-            fontSize: 10,
-            letterSpacing: 2,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 14),
-        AppButton(
-          label: 'Get started',
-          onPressed: () => state.navigate('language'),
-        ),
-        AppButton(
-          label: 'Explore without an account',
-          variant: AppButtonVariant.light,
-          onPressed: () => state.navigate('home'),
-        ),
+      ),
+    );
+  }
+}
+
+class _NetsaWordmark extends StatelessWidget {
+  const _NetsaWordmark();
+
+  @override
+  Widget build(BuildContext context) => const Text(
+    'netsa',
+    style: TextStyle(
+      color: AppColors.purple,
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -1,
+    ),
+  );
+}
+
+class _WelcomeDetail extends StatelessWidget {
+  const _WelcomeDetail({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: AppColors.secondaryText),
+        const SizedBox(width: 12),
+        Expanded(child: Text(text)),
       ],
-    );
-  }
-}
-
-class _ProtectiveFlower extends StatelessWidget {
-  const _ProtectiveFlower();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 250,
-      height: 210,
-      child: CustomPaint(painter: _FlowerPainter()),
-    );
-  }
-}
-
-class _FlowerPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final scale = size.width / 300;
-    canvas.drawCircle(
-      center,
-      104 * scale,
-      Paint()..color = AppColors.lightPurple,
-    );
-    final petalPaint = Paint()
-      ..color = const Color(0xFFD9C6EC)
-      ..style = PaintingStyle.fill;
-    final outline = Paint()
-      ..color = AppColors.secondary
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    for (var index = 0; index < 8; index++) {
-      canvas.save();
-      canvas.translate(center.dx, center.dy);
-      canvas.rotate(index * 3.141592653589793 / 4);
-      final rect = Rect.fromCenter(
-        center: Offset(0, -47 * scale),
-        width: 68 * scale,
-        height: 128 * scale,
-      );
-      canvas.drawOval(rect, petalPaint);
-      canvas.drawOval(rect, outline);
-      canvas.restore();
-    }
-    canvas.drawCircle(center, 35 * scale, Paint()..color = AppColors.purple);
-    final check = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 4 * scale
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    final path = Path()
-      ..moveTo(center.dx - 13 * scale, center.dy)
-      ..lineTo(center.dx - 4 * scale, center.dy + 9 * scale)
-      ..lineTo(center.dx + 15 * scale, center.dy - 12 * scale);
-    canvas.drawPath(path, check);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+    ),
+  );
 }
 
 class LanguageScreen extends StatelessWidget {
@@ -150,15 +116,32 @@ class LanguageScreen extends StatelessWidget {
       kicker: 'Getting started',
       title: 'Choose your language',
       children: [
-        for (final language in languages)
-          AppCard(
-            glyph: '◎',
-            title: language,
-            subtitle: state.language == language
-                ? 'Selected'
-                : 'Select language',
-            onTap: () => state.chooseLanguage(language),
+        Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: AppColors.border),
           ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (var index = 0; index < languages.length; index++) ...[
+                if (index > 0)
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                ListTile(
+                  title: Text(languages[index]),
+                  selected: state.language == languages[index],
+                  selectedColor: AppColors.purple,
+                  selectedTileColor: AppColors.surface,
+                  trailing: state.language == languages[index]
+                      ? const Icon(Icons.check, color: AppColors.purple)
+                      : null,
+                  onTap: () => state.chooseLanguage(languages[index]),
+                ),
+              ],
+            ],
+          ),
+        ),
         const AppNote(
           'This setting changes AI replies. App menus stay in English for now.',
           icon: Icons.info_outline,
@@ -241,13 +224,13 @@ class PrivacyScreen extends StatelessWidget {
       description: 'You decide what to share and with whom.',
       children: [
         AppCard(
-          glyph: '◉',
+          icon: Icons.visibility_outlined,
           title: 'Quick exit',
           subtitle: 'Switch to an ordinary calculator',
           onTap: () => state.navigate('disguise'),
         ),
         AppCard(
-          glyph: '♙',
+          icon: Icons.people_outline,
           title: 'Trusted contacts',
           subtitle: 'Choose your own safety network',
           onTap: () => state.navigate('contacts'),
@@ -270,7 +253,6 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final columns = width >= 440 ? 2 : 2;
     return DemoPage(
       state: state,
       kicker: 'Your private space',
@@ -286,7 +268,7 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         GridView.count(
-          crossAxisCount: columns,
+          crossAxisCount: 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 10,
@@ -295,28 +277,28 @@ class HomeScreen extends StatelessWidget {
           children: [
             AppCard(
               tile: true,
-              glyph: '✳',
+              icon: Icons.shield_outlined,
               title: 'Physical violence',
               subtitle: 'Safety and protection',
               onTap: () => state.navigate('physical'),
             ),
             AppCard(
               tile: true,
-              glyph: '◎',
+              icon: Icons.devices_outlined,
               title: 'Online violence',
               subtitle: 'Blackmail, harassment & image abuse',
               onTap: () => state.navigate('digital'),
             ),
             AppCard(
               tile: true,
-              glyph: '♡',
+              icon: Icons.health_and_safety_outlined,
               title: 'Sexual violence',
               subtitle: 'Medical care and recovery',
               onTap: () => state.navigate('sexual'),
             ),
             AppCard(
               tile: true,
-              glyph: '◌',
+              icon: Icons.chat_bubble_outline,
               title: 'Emotional abuse',
               subtitle: 'Guidance and counseling',
               onTap: () => state.navigate('emotional'),
@@ -329,25 +311,25 @@ class HomeScreen extends StatelessWidget {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         AppCard(
-          glyph: '◌',
+          icon: Icons.chat_bubble_outline,
           title: 'Talk to Netsa AI',
           subtitle: 'Private text and voice guidance',
           onTap: () => state.navigate('chat'),
         ),
         AppCard(
-          glyph: '▤',
+          icon: Icons.description_outlined,
           title: 'Report an incident',
           subtitle: 'Document privately',
           onTap: () => state.navigate('report'),
         ),
         AppCard(
-          glyph: '▣',
+          icon: Icons.folder_outlined,
           title: 'Evidence vault',
           subtitle: 'Manage records',
           onTap: () => state.navigate('vault'),
         ),
         AppCard(
-          glyph: '♡',
+          icon: Icons.favorite_border,
           title: 'Find support services',
           subtitle: 'Medical, legal, shelter and counseling',
           onTap: () => state.navigate('support'),
@@ -368,24 +350,7 @@ class _HomeBrand extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 24),
       child: Row(
         children: [
-          const Text(
-            'netsa',
-            style: TextStyle(
-              color: AppColors.purple,
-              fontSize: 38,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -3,
-            ),
-          ),
-          const Text(
-            '.',
-            style: TextStyle(
-              color: AppColors.secondary,
-              fontSize: 38,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -3,
-            ),
-          ),
+          const _NetsaWordmark(),
           const Spacer(),
           IconButton.filledTonal(
             tooltip: 'Quick exit',
@@ -410,48 +375,26 @@ class _HomeHero extends StatelessWidget {
       margin: const EdgeInsets.only(top: 18, bottom: 20),
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.purple, AppColors.secondary],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.purple.withValues(alpha: 0.13),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'IMMEDIATE PROTECTION',
-            style: TextStyle(
-              color: AppColors.heroTint,
-              fontSize: 10,
-              letterSpacing: 2,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 12),
           Text(
             'Need help right now?',
-            style: Theme.of(
-              context,
-            ).textTheme.headlineMedium?.copyWith(color: Colors.white),
+            style: Theme.of(context).textTheme.headlineMedium,
           ),
           const SizedBox(height: 5),
           const Text(
             'Reach someone you trust.',
-            style: TextStyle(color: AppColors.heroTint),
+            style: TextStyle(color: AppColors.secondaryText),
           ),
           const SizedBox(height: 14),
           AppButton(
-            label: 'Silent SOS →',
-            variant: AppButtonVariant.white,
+            label: 'Silent SOS',
+            icon: Icons.arrow_forward,
             onPressed: onPressed,
           ),
         ],
