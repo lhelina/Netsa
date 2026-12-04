@@ -1,0 +1,87 @@
+import 'package:flutter/material.dart';
+
+import '../core/constants/app_colors.dart';
+
+class AppHeader extends StatelessWidget {
+  const AppHeader({
+    required this.kicker,
+    required this.title,
+    required this.onBack,
+    required this.onQuickExit,
+    this.description,
+    super.key,
+  });
+
+  final String kicker;
+  final String title;
+  final String? description;
+  final VoidCallback onBack;
+  final VoidCallback onQuickExit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            _RoundButton(
+              icon: Icons.arrow_back,
+              label: 'Back',
+              onPressed: onBack,
+            ),
+            const Spacer(),
+            Text(
+              kicker.toUpperCase(),
+              style: const TextStyle(
+                color: AppColors.secondary,
+                fontSize: 10,
+                letterSpacing: 1.8,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const Spacer(),
+            _RoundButton(
+              icon: Icons.visibility_outlined,
+              label: 'Quick exit to calculator',
+              onPressed: onQuickExit,
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        Text(title, style: Theme.of(context).textTheme.headlineLarge),
+        if (description != null && description!.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(description!, style: Theme.of(context).textTheme.bodyMedium),
+        ],
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+}
+
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: label,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        backgroundColor: AppColors.lightPurple,
+        foregroundColor: AppColors.purple,
+        fixedSize: const Size(40, 40),
+      ),
+      icon: Icon(icon, size: 20),
+    );
+  }
+}

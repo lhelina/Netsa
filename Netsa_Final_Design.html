@@ -1,0 +1,1237 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Netsa — Final integrated design</title
+  ><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #eee8f4;
+      color: #30243a;
+      font:
+        15px system-ui,
+        sans-serif;
+    }
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+    button {
+      cursor: pointer;
+    }
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: 32px;
+      display: grid;
+      grid-template-columns: 240px 390px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    aside {
+      padding: 20px 0;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0 0 14px;
+    }
+    h1 {
+      font-size: 32px;
+      letter-spacing: -1.5px;
+      line-height: 1.12;
+    }
+    h2 {
+      font-size: 21px;
+      letter-spacing: -0.5px;
+    }
+    p,
+    small {
+      color: #71647d;
+      line-height: 1.55;
+    }
+    small {
+      display: block;
+      font-size: 12px;
+    }
+    .brand {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -3px;
+      color: #432453;
+    }
+    .brand span {
+      color: #8254b5;
+    }
+    .kicker {
+      font-size: 10px;
+      letter-spacing: 2px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #8254b5;
+      margin-bottom: 12px;
+    }
+    .phone {
+      background: #fcfaff;
+      border: 7px solid #30243a;
+      border-radius: 38px;
+      overflow: hidden;
+      box-shadow: 0 24px 70px #43245322;
+    }
+    .status {
+      display: flex;
+      justify-content: space-between;
+      padding: 15px 22px 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .screen {
+      height: 650px;
+      overflow: auto;
+      padding: 20px;
+      scrollbar-width: thin;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    .top button {
+      border: 0;
+      background: #ede5fa;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      color: #432453;
+    }
+    .hero {
+      background: linear-gradient(140deg, #432453, #8254b5);
+      color: white;
+      padding: 24px;
+      border-radius: 24px;
+      margin: 20px 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero p {
+      color: #eee3ff;
+    }
+    .hero h1 {
+      font-size: 29px;
+    }
+    .hero:after {
+      content: "✳";
+      position: absolute;
+      right: -18px;
+      top: -48px;
+      font-size: 170px;
+      color: #ffffff13;
+      pointer-events: none;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 13px;
+      background: #432453;
+      color: white;
+      font-weight: 650;
+      margin: 9px 0;
+    }
+    .light {
+      background: #ede5fa;
+      color: #432453;
+    }
+    .white {
+      background: white;
+      color: #432453;
+    }
+    .danger {
+      background: #c13e59;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .tile,
+    .item {
+      border: 1px solid #e8dff0;
+      background: white;
+      color: #432453;
+      border-radius: 17px;
+      padding: 15px;
+      text-align: left;
+    }
+    .tile {
+      min-height: 116px;
+    }
+    .tile b,
+    .item b {
+      display: block;
+      margin: 8px 0 4px;
+    }
+    .glyph {
+      display: inline-grid;
+      place-items: center;
+      background: #ede5fa;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      font-size: 21px;
+    }
+    .item {
+      display: block;
+      width: 100%;
+      margin: 9px 0;
+    }
+    .nav {
+      display: flex;
+      justify-content: space-around;
+      padding: 12px 4px 18px;
+      border-top: 1px solid #e8dff0;
+    }
+    .nav button {
+      background: none;
+      border: 0;
+      color: #71647d;
+      font-size: 10px;
+    }
+    .nav span {
+      display: block;
+      font-size: 23px;
+      margin-bottom: 5px;
+    }
+    .nav .active {
+      color: #8254b5;
+      font-weight: 800;
+    }
+    .note {
+      background: #f0eaf6;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      color: #62536e;
+      line-height: 1.5;
+      margin: 14px 0;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 650;
+      margin: 14px 0 6px;
+    }
+    input,
+    textarea,
+    select {
+      width: 100%;
+      border: 1px solid #d9c6ec;
+      background: white;
+      border-radius: 12px;
+      padding: 12px;
+      color: #30243a;
+    }
+    textarea {
+      min-height: 100px;
+    }
+    input[type="checkbox"] {
+      width: auto;
+    }
+    .bubble {
+      background: #ede5fa;
+      padding: 14px;
+      border-radius: 4px 16px 16px;
+      margin: 12px 20px 12px 0;
+      line-height: 1.5;
+    }
+    .mine {
+      background: #432453;
+      color: white;
+      margin: 12px 0 12px 20px;
+      border-radius: 16px 4px 16px 16px;
+    }
+    .orb {
+      display: block;
+      margin: 30px auto;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: #c13e59;
+      color: white;
+      border: 9px solid #f2ccd7;
+      box-shadow: 0 0 0 12px #fae8ed;
+      font-size: 26px;
+      font-weight: 800;
+    }
+    .sidebtn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      background: transparent;
+      padding: 9px;
+      color: #62536e;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .sidebtn:hover,
+    .sidebtn.active {
+      background: #ded0ee;
+      color: #432453;
+    }
+    .panel {
+      background: #fcfaff;
+      border-radius: 20px;
+      padding: 20px;
+    }
+    .calc {
+      background: #25232a;
+      color: white;
+      min-height: 100%;
+      padding: 20px;
+    }
+    .calcgrid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .calcgrid button {
+      aspect-ratio: 1;
+      border: 0;
+      border-radius: 50%;
+      background: #45414b;
+      color: white;
+      font-size: 23px;
+    }
+    .pill {
+      border: 1px solid #d9c6ec;
+      background: white;
+      color: #432453;
+      border-radius: 20px;
+      padding: 8px;
+      margin: 3px;
+      font-size: 12px;
+    }
+    .center {
+      text-align: center;
+    }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .check input {
+      width: 20px;
+    }
+    .badge {
+      display: inline-block;
+      background: #ede5fa;
+      color: #432453;
+      border-radius: 20px;
+      padding: 6px 10px;
+      font-size: 11px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 190px minmax(300px, 390px);
+        justify-content: center;
+      }
+      .right {
+        display: none;
+      }
+    }
+    @media (max-width: 620px) {
+      main {
+        display: block;
+        padding: 0;
+      }
+      .left {
+        display: none;
+      }
+      .phone {
+        border: 0;
+        border-radius: 0;
+        max-width: 100%;
+        box-shadow: none;
+      }
+      .screen {
+        height: calc(100dvh - 105px);
+      }
+      .status {
+        padding-top: 10px;
+      }
+      .nav {
+        position: sticky;
+        bottom: 0;
+        background: #fcfaff;
+      }
+    }
+  </style>
+  <main>
+    <aside class="left">
+      <div class="brand">netsa<span>.</span></div>
+      <p>Final product / 03</p>
+      <div id="menu"></div>
+    </aside>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▴ ▴ ▰</span></div>
+      <div id="screen" class="screen"></div>
+      <div id="nav" class="nav"></div>
+    </div>
+    <aside class="right">
+      <div class="panel">
+        <div class="kicker">Design concept</div>
+        <h2>Safety, on your terms.</h2>
+        <p>Survivor-controlled support, designed for Ethiopia.</p>
+        <div class="note">
+          Interactive demonstration only. Use fictional data. No real AI,
+          emergency messages, location tracking, encryption or provider
+          connections.
+        </div>
+        <button class="btn light" onclick="go('dashboard')">
+          Organization dashboard</button
+        ><button class="btn light" onclick="go('recipient')">
+          Trusted contact view</button
+        ><button class="btn light" onclick="go('home')">
+          Return to mobile app
+        </button>
+      </div>
+    </aside>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      E = (x) =>
+        String(x ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+    let page = "welcome",
+      lang = "English",
+      contacts = [],
+      records = [],
+      refs = [],
+      messages = [],
+      draft = "",
+      category = "Physical violence",
+      session = false,
+      calc = "0",
+      prefs = { gesture: false, voice: false, location: false, neutral: false },
+      threat = "",
+      analysis = "",
+      filter = "All",
+      service = "Counseling",
+      phrase = "",
+      pattern = "Triple shake";
+    const B = (t, a, c = "") =>
+        `<button class="btn ${c}" data-a="${a}">${t}</button>`,
+      I = (g, t, d, a) =>
+        `<button class="item" data-a="${a}"><span class="glyph">${g}</span><b>${t}</b><small>${d}</small></button>`,
+      T = (g, t, d, a) => I(g, t, d, a).replace('class="item"', 'class="tile"'),
+      N = (t) => `<div class="note">${t}</div>`,
+      H = (k, t, d = "") =>
+        `<div class="top"><button data-a="home" aria-label="Home">‹</button><div class="kicker" style="margin:0">${k}</div><button data-a="disguise" aria-label="Quick exit">◉</button></div><h1>${t}</h1><p>${d}</p>`,
+      check = (k, t) =>
+        `<label class="check"><input type="checkbox" data-pref="${k}" ${prefs[k] ? "checked" : ""}>${t}</label>`;
+    const screens = [
+      ["welcome", "Welcome"],
+      ["language", "Language"],
+      ["privacy", "Privacy onboarding"],
+      ["home", "Home"],
+      ["physical", "Physical violence"],
+      ["emotional", "Emotional abuse"],
+      ["chat", "AI assistant"],
+      ["voice", "Voice assistant"],
+      ["sos", "Silent SOS"],
+      ["activation", "Activation settings"],
+      ["contacts", "Trusted contacts"],
+      ["offline", "Offline SMS"],
+      ["report", "Incident report"],
+      ["review", "Review report"],
+      ["pathways", "Support pathways"],
+      ["digital", "Online violence — Digital Safety"],
+      ["analysis", "Threat message analysis"],
+      ["imageHelp", "Sextortion & image abuse"],
+      ["accountSafety", "Digital security checkup"],
+      ["sexual", "Sexual violence support"],
+      ["medical", "Medical guidance"],
+      ["support", "Support directory"],
+      ["rights", "Legal & safety guidance"],
+      ["referral", "Referral consent"],
+      ["referrals", "My referrals"],
+      ["vault", "Evidence vault"],
+      ["settings", "Privacy settings"],
+      ["disguise", "Calculator disguise"],
+      ["ussd", "USSD simulator"],
+      ["recipient", "Trusted contact view"],
+      ["dashboard", "Organization dashboard"],
+    ];
+    function go(p) {
+      page = p;
+      render();
+    }
+    function render() {
+      let h = "";
+      switch (page) {
+        case "welcome":
+          h = `<div class="brand">netsa<span>.</span></div><div class="kicker">ነፃ · Freedom</div><svg viewBox="0 0 300 250" width="100%" aria-label="Abstract protective flower"><circle cx="150" cy="125" r="104" fill="#ede5fa"/><g fill="#d9c6ec" stroke="#8254b5" stroke-width="1.2">${Array.from({ length: 8 }, (_, i) => `<ellipse cx="150" cy="78" rx="34" ry="64" transform="rotate(${i * 45} 150 125)"/>`).join("")}</g><circle cx="150" cy="125" r="35" fill="#432453"/><path d="m137 125 9 9 18-20" stroke="white" stroke-width="4" fill="none"/></svg><div class="kicker">A space of your own</div><h1>Safety.<br>On your terms.</h1><p>Private support. Your language. Your choice.</p>${B("Get started", "language")}${B("Explore without an account", "home", "light")}`;
+          break;
+        case "language":
+          h =
+            H("Getting started", "Choose your language") +
+            ["English", "አማርኛ · Amharic", "Afaan Oromoo", "ትግርኛ · Tigrinya"]
+              .map((l) =>
+                I(
+                  "◎",
+                  l,
+                  lang === l ? "Selected" : "Select language",
+                  "lang:" + l,
+                ),
+              )
+              .join("") +
+            N(
+              "Language preference demo; interface translation is not implemented.",
+            ) +
+            B("Continue", "privacy");
+          break;
+        case "privacy":
+          h =
+            H(
+              "Privacy",
+              "Your story. Your control.",
+              "You decide what to share and with whom.",
+            ) +
+            I(
+              "◉",
+              "Quick exit",
+              "Switch to an ordinary calculator",
+              "disguise",
+            ) +
+            I(
+              "♙",
+              "Trusted contacts",
+              "Choose your own safety network",
+              "contacts",
+            ) +
+            N("No app guarantees invisibility on a monitored device.") +
+            B("Enter Netsa", "home");
+          break;
+        case "home":
+          h = `<div class="top"><div class="brand">netsa<span>.</span></div><button data-a="disguise" aria-label="Quick exit">◉</button></div><div class="kicker">Your private space</div><h1>Support, on your terms.</h1><p>Choose what you need. No report or account required.</p><div class="hero"><div class="kicker" style="color:#e8d7ff">Immediate protection</div><h2>Need help right now?</h2><p>Reach someone you trust.</p>${B("Silent SOS →", "sos", "white")}</div><h2>What are you experiencing?</h2><div class="grid">${T("✳", "Physical violence", "Safety and protection", "physical")}${T("◎", "Online violence", "Blackmail, harassment & image abuse", "digital")}${T("♡", "Sexual violence", "Medical care and recovery", "sexual")}${T("◌", "Emotional abuse", "Guidance and counseling", "emotional")}</div><h2 style="margin-top:22px">Your private tools</h2>${I("◌", "Talk to Netsa AI", "Private text and voice guidance", "chat")}${I("▤", "Report an incident", "Document privately", "report")}${I("▣", "Evidence vault", "Manage records", "vault")}${I("♡", "Find support services", "Medical, legal, shelter and counseling", "support")}`;
+          break;
+        case "physical":
+          h =
+            H(
+              "Physical violence",
+              "Your safety comes first.",
+              "Choose the assistance you need without making a report.",
+            ) +
+            I("✳", "Silent SOS", "Emergency protection", "sos") +
+            I(
+              "♡",
+              "Find somewhere safe",
+              "Shelter support",
+              "service:Shelter",
+            ) +
+            I("♡", "Medical care", "Explore healthcare", "service:Health") +
+            I(
+              "▤",
+              "Document an incident",
+              "Optional private report",
+              "physicalReport",
+            ) +
+            B("Talk to Netsa", "chat", "light");
+          break;
+        case "emotional":
+          h =
+            H(
+              "Emotional abuse",
+              "Support at your pace.",
+              "Explore options for coercion, intimidation and emotional abuse.",
+            ) +
+            I("◌", "Talk privately", "AI guidance demo", "chat") +
+            I(
+              "♡",
+              "Counseling",
+              "Explore professional support",
+              "service:Counseling",
+            ) +
+            I(
+              "✳",
+              "Safety planning",
+              "Trusted contacts and protection",
+              "sos",
+            ) +
+            I(
+              "▤",
+              "Document an incident",
+              "Optional private report",
+              "emotionalReport",
+            );
+          break;
+        case "chat":
+          h =
+            H("AI navigator", "How can we support you?") +
+            `<div class="bubble">Welcome. Share as much or as little as you choose. What would help today?</div>` +
+            messages
+              .map(
+                (m) =>
+                  `<div class="bubble ${m[0] ? "mine" : ""}">${E(m[1])}</div>`,
+              )
+              .join("") +
+            [
+              "Find a safe place",
+              "Understand my rights",
+              "Document an incident",
+              "Urgent help",
+            ]
+              .map(
+                (t) => `<button class="pill" data-a="ask:${t}">${t}</button>`,
+              )
+              .join("") +
+            `<label>Message</label><input id="msg" placeholder="Use fictional text">` +
+            B("Send message", "send") +
+            B("Voice conversation", "voice", "light") +
+            B("Clear conversation", "clear", "light") +
+            N("Scripted responses, not a live AI or professional advice.");
+          break;
+        case "voice":
+          h =
+            H(
+              "Voice assistant",
+              "Speak in your language",
+              "Voice interaction concept.",
+            ) +
+            `<div class="center" style="padding:50px 0;font-size:70px;color:#8254b5">▂▅▇▃▆▂</div>` +
+            B("Simulate voice input", "ask:Find a safe place") +
+            B("Return to chat", "chat", "light") +
+            N("No microphone recording or speech recognition.");
+          break;
+        case "sos":
+          h =
+            H("Safety", "Help when you need it.") +
+            `<div class="center"><span class="badge">${session ? "Demo session active" : "Session inactive"}</span><button class="orb" data-a="confirm">SOS<small style="color:white">Test alert</small></button></div>` +
+            B(
+              session ? "End session" : "Start protection session",
+              "session",
+              "light",
+            ) +
+            I(
+              "♙",
+              "Trusted contacts",
+              contacts.length + " configured",
+              "contacts",
+            ) +
+            I("✳", "Gesture & voice", "Configure activation", "activation") +
+            I("✉", "Offline emergency SMS", "Explore fallback", "offline") +
+            N("No real alerts or GPS access.");
+          break;
+        case "activation":
+          h =
+            H("Safety settings", "Discreet activation") +
+            check("gesture", "Enable gesture activation") +
+            `<label>Gesture pattern</label><select id="pattern"><option ${pattern === "Triple shake" ? "selected" : ""}>Triple shake</option><option ${pattern === "Double shake" ? "selected" : ""}>Double shake</option></select>` +
+            check("voice", "Enable secret phrase") +
+            `<label>Example phrase</label><input id="phrase" value="${E(phrase)}" placeholder="Fictional phrase">` +
+            check("location", "Share location during authorized alerts") +
+            B("Save settings", "saveActivation") +
+            N("Sensor and keyword recognition are not connected.");
+          break;
+        case "contacts":
+          h =
+            H("Safety network", "Your circle of trust") +
+            contacts
+              .map((c, i) =>
+                I("♙", E(c[0]), E(c[1]) + " · Tap to remove", "remove:" + i),
+              )
+              .join("") +
+            `<label>Name</label><input id="name" placeholder="Demo contact"><label>Phone</label><input id="phone" placeholder="Fictional number">` +
+            B("Add contact", "addContact") +
+            B("Back to safety", "sos", "light");
+          break;
+        case "confirm":
+          h =
+            H(
+              "Test alert",
+              "Confirm emergency alert",
+              "This is a simulation only.",
+            ) +
+            N(contacts.length + " demo contacts configured.") +
+            B("Prepare test alert", "recipient", "danger") +
+            B("Cancel", "sos", "light");
+          break;
+        case "offline":
+          h =
+            H(
+              "Offline assistance",
+              "Emergency SMS",
+              "When internet is unavailable, a supported device may use cellular SMS.",
+            ) +
+            `<div class="bubble">Demo: I need assistance. Please contact me if safe. Location: fictional coordinates.</div>` +
+            B("Preview recipient experience", "recipient") +
+            N(
+              "No SMS is sent. Device permissions, cellular coverage and OS restrictions apply.",
+            );
+          break;
+        case "recipient":
+          h =
+            H("Trusted contact · Demo", "A safety alert") +
+            `<div class="hero"><h2>Test assistance request</h2><p>Fictional sender · Location not collected</p></div><svg viewBox="0 0 300 150" width="100%" style="background:#ede5fa;border-radius:15px"><path d="M0 30H300M0 100H300M70 0V150M210 0V150M0 150L300 0" stroke="white" stroke-width="12"/><circle cx="150" cy="75" r="16" fill="#8254b5"/><circle cx="150" cy="75" r="5" fill="white"/></svg>` +
+            B("Acknowledge test alert", "ack") +
+            B("Return to safety", "sos", "light") +
+            N("Illustrative map, no actual location.");
+          break;
+        case "ack":
+          h =
+            H("Simulation", "Test acknowledged") +
+            N("No message has been transmitted.") +
+            B("Return home", "home");
+          break;
+        case "report":
+          h =
+            H("Confidential reporting", "Tell your story, your way.") +
+            `<label>Incident category</label><select id="category">${["Physical violence", "Emotional abuse", "Sexual violence", "Digital abuse", "Other"].map((x) => `<option ${x === category ? "selected" : ""}>${x}</option>`).join("")}</select><label>What happened?</label><textarea id="draft" placeholder="Fictional example only">${E(draft)}</textarea>` +
+            B("Review incident draft", "reviewDraft") +
+            N("Nothing is submitted automatically.");
+          break;
+        case "review":
+          h =
+            H("Review · Step 2", "Your report, your choice.") +
+            `<span class="badge">${E(category)}</span><div class="bubble">${E(draft) || "No draft yet."}</div>` +
+            N(
+              "AI structuring is represented by a category and original statement; no live model is connected.",
+            ) +
+            B("Save private demo record", "saveReport") +
+            B("Request support referral", "referral", "light") +
+            B("Edit report", "report", "light");
+          break;
+        case "pathways":
+          h =
+            H(
+              "Support",
+              "What would help today?",
+              "Choose what you need. You do not need to disclose what happened.",
+            ) +
+            `<div class="grid">${T("✳", "Physical safety", "Urgent help and protection", "physical")}${T("◎", "Online violence", "Threats and digital safety", "digital")}${T("♡", "Sexual violence", "Medical care and recovery", "sexual")}${T("◌", "Emotional support", "Guidance and counseling", "chat")}</div>` +
+            I(
+              "♡",
+              "Browse all services",
+              "Legal, healthcare, shelter and counseling",
+              "support",
+            ) +
+            I("◌", "Talk to Netsa", "Private assistant", "chat");
+          break;
+        case "digital":
+          h =
+            H(
+              "Online violence",
+              "Digital Safety Center",
+              "Explore support for online harassment, blackmail and unwanted image sharing.",
+            ) +
+            I(
+              "◎",
+              "Analyze a threatening message",
+              "Private text analysis demo",
+              "analysis",
+            ) +
+            I(
+              "▤",
+              "Image abuse & sextortion",
+              "Removal and reporting options",
+              "imageHelp",
+            ) +
+            I(
+              "▣",
+              "Preserve evidence",
+              "Use your existing private vault",
+              "vault",
+            ) +
+            I(
+              "◉",
+              "Account safety",
+              "Review digital safety steps",
+              "accountSafety",
+            ) +
+            I(
+              "♡",
+              "Legal support",
+              "Explore a confidential referral",
+              "service:Legal",
+            );
+          break;
+        case "analysis":
+          h =
+            H(
+              "Digital safety",
+              "Understand the message.",
+              "Paste fictional threatening text only. Do not upload intimate images.",
+            ) +
+            `<label>Message to analyze</label><textarea id="threat">${E(threat)}</textarea>` +
+            B("Use sample message", "sampleThreat", "light") +
+            B("Analyze demo message", "analyzeThreat") +
+            (analysis
+              ? `<div class="note"><b>${E(analysis)}</b><p>This is a scripted keyword demonstration, not a legal finding or reliable threat assessment.</p></div>` +
+                B("Create incident draft", "threatReport") +
+                B("Save demo evidence", "threatEvidence", "light") +
+                B("Explore reporting options", "imageHelp", "light")
+              : "") +
+            N(
+              "No live AI or external processing. A negative result does not mean a message is safe.",
+            );
+          break;
+        case "imageHelp":
+          h =
+            H(
+              "Digital safety",
+              "Image abuse & blackmail",
+              "You can explore help without uploading private images.",
+            ) +
+            N(
+              "If safe, preserve threatening text, account names and URLs. Avoid downloading or forwarding sexual images of minors. Consider professional support before taking actions that could escalate risk.",
+            ) +
+            `<div class="item"><b>Platform reporting</b><small>Use the relevant platform’s harassment or intimate-image reporting process.</small></div><div class="item"><b>Image removal resources</b><p><a href="https://stopncii.org/" target="_blank" rel="noopener noreferrer">StopNCII.org</a> — eligible adult cases.<br><a href="https://takeitdown.ncmec.org/" target="_blank" rel="noopener noreferrer">Take It Down</a> — images taken before age 18.</p><small>External sites may leave browser traces; use a safe device if possible.</small></div>` +
+            B("Explore legal support", "service:Legal") +
+            B("Document an incident", "digitalReport", "light");
+          break;
+        case "accountSafety":
+          h =
+            H(
+              "Digital safety",
+              "Account safety checkup",
+              "Use a safer device if you suspect monitoring. Changes may alert someone who controls your account.",
+            ) +
+            [
+              "Review active login sessions",
+              "Review location sharing",
+              "Review account recovery options",
+              "Consider unique passwords and two-factor authentication when safe",
+            ]
+              .map(
+                (x) =>
+                  `<label class="check"><input type="checkbox">${x}</label>`,
+              )
+              .join("") +
+            N("This checklist does not scan your device or detect spyware.") +
+            B("Back to digital safety", "digital");
+          break;
+        case "sexual":
+          h =
+            H(
+              "Private support",
+              "Support at your pace.",
+              "You can access care without describing your experience or making a report.",
+            ) +
+            I(
+              "♡",
+              "I need medical care",
+              "Time-sensitive and ongoing care",
+              "medical",
+            ) +
+            I(
+              "◌",
+              "I need someone to talk to",
+              "Counseling and private guidance",
+              "service:Counseling",
+            ) +
+            I(
+              "▤",
+              "Understand my rights",
+              "Qualified legal support",
+              "service:Legal",
+            ) +
+            I(
+              "▣",
+              "Document what happened",
+              "Optional confidential report",
+              "sexualReport",
+            ) +
+            I(
+              "✳",
+              "I need somewhere safe",
+              "Explore shelter support",
+              "service:Shelter",
+            ) +
+            B("Talk to Netsa", "chat", "light");
+          break;
+        case "medical":
+          h =
+            H(
+              "Healthcare",
+              "Care is available.",
+              "Seek medical care as soon as you safely can, even if time has passed.",
+            ) +
+            `<div class="item"><b>Time-sensitive care</b><p>HIV PEP should start as soon as possible and within 72 hours. A clinician can advise on emergency contraception, STI care and injuries.</p></div><div class="item"><b>Ongoing support</b><p>Medical care, counseling and follow-up can help regardless of whether you choose to report.</p></div>` +
+            B("Explore healthcare referral", "service:Health") +
+            B("Explore counseling", "service:Counseling", "light") +
+            N(
+              "General information only. Local clinical content and crisis-center listings require professional verification. No real provider is connected.",
+            );
+          break;
+        case "support":
+          h =
+            H("Support directory", "Find the right support.") +
+            ["All", "Legal", "Health", "Shelter", "Counseling"]
+              .map(
+                (x) =>
+                  `<button class="pill" data-a="filter:${x}" style="${filter === x ? "background:#432453;color:white" : ""}">${x}</button>`,
+              )
+              .join("") +
+            ["Legal", "Health", "Shelter", "Counseling"]
+              .filter((x) => filter === "All" || filter === x)
+              .map((x) =>
+                I(
+                  "♡",
+                  x + " assistance",
+                  "Illustrative support pathway",
+                  "service:" + x,
+                ),
+              )
+              .join("") +
+            N("Provider listings require verification before launch.");
+          break;
+        case "service":
+          h =
+            H(
+              "Support pathway",
+              E(service) + " assistance",
+              "Choose whether to prepare a referral.",
+            ) +
+            B("Prepare referral", "referral") +
+            B("Back to directory", "support", "light");
+          break;
+        case "rights":
+          h =
+            H("Knowledge center", "Know your options") +
+            I(
+              "▤",
+              "Legal assistance",
+              "Explore qualified legal support",
+              "service:Legal",
+            ) +
+            I(
+              "◉",
+              "Digital safety",
+              "Online abuse and account safety",
+              "digital",
+            ) +
+            I(
+              "♡",
+              "Emotional support",
+              "Explore counseling",
+              "service:Counseling",
+            ) +
+            N("Illustrative navigation, not verified legal advice.");
+          break;
+        case "referral":
+          h =
+            H("Consent", "You decide what to share.") +
+            `<label>Support requested</label><select id="service">${["Counseling", "Legal", "Health", "Shelter"].map((x) => `<option ${x === service ? "selected" : ""}>${x}</option>`).join("")}</select><label>Optional fictional message</label><textarea id="refmsg"></textarea><label class="check"><input type="checkbox" id="consent">I agree to create a simulated referral.</label>` +
+            B("Create demo referral", "submitRef") +
+            N("No organization receives real information.");
+          break;
+        case "referrals":
+          h =
+            H("My referrals", "Your support requests") +
+            refs
+              .map((r) => I("♡", E(r.type), E(r.status), "dashboard"))
+              .join("") +
+            B("Explore services", "support");
+          break;
+        case "vault":
+          h =
+            H("Evidence vault", "Your private records") +
+            records
+              .map((r, i) =>
+                I(
+                  "▣",
+                  E(r.title),
+                  E(r.text) + " · Tap to delete",
+                  "delete:" + i,
+                ),
+              )
+              .join("") +
+            `<label>Fictional evidence label</label><input id="evidence" placeholder="Sample screenshot 01">` +
+            B("Add demo evidence", "addEvidence") +
+            B("Create incident report", "report", "light") +
+            N("Session memory only; not encrypted storage. No real evidence.");
+          break;
+        case "settings":
+          h =
+            H("Preferences", "Privacy & control") +
+            I("◎", "Language", E(lang), "language") +
+            I("♙", "Trusted contacts", "Manage your network", "contacts") +
+            I("✳", "Activation", "Gesture and voice", "activation") +
+            I("♡", "My referrals", "Review requests", "referrals") +
+            check("neutral", "Neutral notifications") +
+            I("◉", "Calculator disguise", "Quick exit", "disguise") +
+            I("▤", "Basic phone access", "USSD simulator", "ussd") +
+            B("Clear demo data", "reset", "light");
+          break;
+        case "ussd":
+          h =
+            H("Inclusion", "Support beyond smartphones") +
+            `<div style="background:#30243a;padding:20px;border-radius:20px"><div style="background:#dce6c1;color:#303a24;padding:20px;font:16px monospace;line-height:1.8">NETSA<br>1. Find support<br>2. Legal information<br>3. Request referral<br>0. Exit</div><input id="ussd" placeholder="Enter option" style="margin-top:12px">${B("Send", "ussdSend", "white")}</div>` +
+            N("Simulator only. Live USSD requires telecom integration.");
+          break;
+        case "dashboard":
+          h =
+            H("Organization · Demo", "Referral workspace") +
+            `<div class="grid"><div class="tile"><h1>${refs.length}</h1><small>Total referrals</small></div><div class="tile"><h1>${refs.filter((r) => r.status === "Acknowledged").length}</h1><small>Acknowledged</small></div></div>` +
+            refs
+              .map(
+                (r, i) =>
+                  `<div class="item"><b>${E(r.type)} · Demo ${i + 1}</b><small>${E(r.status)}</small><p>${E(r.msg)}</p>${B("Acknowledge request", "accept:" + i, "light")}</div>`,
+              )
+              .join("") +
+            N(
+              "Fictional organization dashboard. No authentication or real case management.",
+            ) +
+            B("Return to survivor app", "home");
+          break;
+        case "disguise":
+          h = `<div class="calc"><small style="color:#ccc">Calculator</small><div style="font-size:45px;text-align:right;padding:90px 0 25px;overflow:hidden">${E(calc)}</div><div class="calcgrid">${["AC", "±", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "⌫", "="].map((x) => `<button data-a="calc:${x}">${x}</button>`).join("")}</div></div><button class="btn light" data-a="home">Return to prototype (demo only)</button>`;
+          break;
+      }
+      $("screen").innerHTML = h;
+      $("screen").scrollTop = 0;
+      $("nav").style.display = [
+        "welcome",
+        "language",
+        "privacy",
+        "disguise",
+      ].includes(page)
+        ? "none"
+        : "flex";
+      $("nav").innerHTML = [
+        ["home", "⌂", "Home"],
+        ["pathways", "◌", "Support"],
+        ["sos", "✳", "Safety"],
+        ["report", "▤", "Report"],
+        ["settings", "♙", "You"],
+      ]
+        .map(
+          (x) =>
+            `<button data-a="${x[0]}" class="${page === x[0] ? "active" : ""}"><span>${x[1]}</span>${x[2]}</button>`,
+        )
+        .join("");
+      document.querySelector(".left").style.visibility =
+        page === "disguise" ? "hidden" : "visible";
+      document.querySelector(".right").style.visibility =
+        page === "disguise" ? "hidden" : "visible";
+      $("menu").innerHTML = screens
+        .map(
+          (x) =>
+            `<button class="sidebtn ${page === x[0] ? "active" : ""}" data-a="${x[0]}">${x[1]}</button>`,
+        )
+        .join("");
+    }
+    function ask(t) {
+      messages.push(
+        [1, t],
+        [
+          0,
+          /urgent/i.test(t)
+            ? "If safe, consider contacting a trusted person or local emergency services. Explore the Safety tab."
+            : /rights/i.test(t)
+              ? "You can explore qualified legal support in the directory."
+              : /incident/i.test(t)
+                ? "Prepare a private draft in Report. You decide whether to share it."
+                : "You can explore safe accommodation and counseling in Find support without making a formal report.",
+        ],
+      );
+      page = "chat";
+    }
+    const val = (id) => $(id)?.value.trim() || "";
+    document.addEventListener("change", (e) => {
+      if (e.target.dataset.pref)
+        prefs[e.target.dataset.pref] = e.target.checked;
+    });
+    document.addEventListener("click", (e) => {
+      let a = e.target.closest("[data-a]")?.dataset.a;
+      if (!a) return;
+      let [k, ...v] = a.split(":");
+      v = v.join(":");
+      switch (k) {
+        case "sampleThreat":
+          threat =
+            "If you do not send money, I will post your private pictures.";
+          analysis = "";
+          break;
+        case "analyzeThreat":
+          threat = val("threat");
+          if (!threat) {
+            $("threat").focus();
+            return;
+          }
+          analysis =
+            /private pictures|blackmail|post.*photo|post.*picture/i.test(threat)
+              ? "Possible image-based blackmail or sextortion"
+              : /hurt|kill|threat/i.test(threat)
+                ? "Possible threat or intimidation"
+                : "No specific pattern matched; seek support if concerned.";
+          break;
+        case "threatReport":
+          draft = threat;
+          category = "Digital abuse";
+          page = "report";
+          break;
+        case "threatEvidence":
+          if (threat)
+            records.push({
+              title: "Digital abuse · Demo message",
+              text: threat,
+            });
+          page = "vault";
+          break;
+        case "physicalReport":
+          category = "Physical violence";
+          page = "report";
+          break;
+        case "emotionalReport":
+          category = "Emotional abuse";
+          page = "report";
+          break;
+        case "digitalReport":
+          category = "Digital abuse";
+          page = "report";
+          break;
+        case "sexualReport":
+          category = "Sexual violence";
+          page = "report";
+          break;
+        case "lang":
+          lang = v;
+          break;
+        case "ask":
+          ask(v);
+          break;
+        case "send":
+          if (val("msg")) ask(val("msg"));
+          break;
+        case "clear":
+          messages = [];
+          break;
+        case "session":
+          session = !session;
+          break;
+        case "saveActivation":
+          phrase = val("phrase");
+          pattern = val("pattern");
+          page = "sos";
+          break;
+        case "addContact":
+          if (val("name") && val("phone"))
+            contacts.push([val("name"), val("phone")]);
+          break;
+        case "remove":
+          contacts.splice(+v, 1);
+          break;
+        case "reviewDraft":
+          draft = val("draft");
+          category = val("category");
+          if (!draft) {
+            $("draft").focus();
+            return;
+          }
+          page = "review";
+          break;
+        case "saveReport":
+          if (draft) records.push({ title: category, text: draft });
+          draft = "";
+          page = "vault";
+          break;
+        case "filter":
+          filter = v;
+          break;
+        case "service":
+          service = v;
+          page = "service";
+          break;
+        case "submitRef":
+          if (!$("consent").checked) {
+            $("consent").focus();
+            return;
+          }
+          refs.push({
+            type: val("service"),
+            msg: val("refmsg"),
+            status: "Demo pending",
+          });
+          page = "referrals";
+          break;
+        case "accept":
+          refs[+v].status = "Acknowledged";
+          break;
+        case "delete":
+          if (confirm("Delete this fictional record?")) records.splice(+v, 1);
+          break;
+        case "addEvidence":
+          if (val("evidence"))
+            records.push({
+              title: val("evidence"),
+              text: "Demo evidence label",
+            });
+          break;
+        case "ussdSend":
+          page =
+            { 1: "support", 2: "rights", 3: "referral", 0: "home" }[
+              val("ussd")
+            ] || "ussd";
+          break;
+        case "reset":
+          contacts = [];
+          records = [];
+          refs = [];
+          messages = [];
+          draft = "";
+          threat = "";
+          analysis = "";
+          phrase = "";
+          session = false;
+          page = "welcome";
+          break;
+        case "calc":
+          if (v === "AC") calc = "0";
+          else if (v === "⌫") calc = calc.slice(0, -1) || "0";
+          else if (v === "±") calc = String(-Number(calc));
+          else if (v === "%") calc = String(Number(calc) / 100);
+          else if (v === "=") {
+            let m = calc.match(/^(-?\d*\.?\d+)([+−×÷])(-?\d*\.?\d+)$/);
+            if (m) {
+              let x = +m[1],
+                y = +m[3];
+              calc = String(
+                {
+                  "+": x + y,
+                  "−": x - y,
+                  "×": x * y,
+                  "÷": y ? x / y : "Error",
+                }[m[2]],
+              );
+            }
+          } else calc = (calc === "0" && /\d/.test(v) ? "" : calc) + v;
+          break;
+        default:
+          page = a;
+      }
+      render();
+    });
+    render();
+  </script>
+</html>
