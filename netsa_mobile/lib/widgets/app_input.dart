@@ -7,6 +7,8 @@ class AppInput extends StatelessWidget {
     this.hint,
     this.maxLines = 1,
     this.keyboardType,
+    this.obscureText = false,
+    this.suffixIcon,
     this.onChanged,
     super.key,
   });
@@ -16,6 +18,8 @@ class AppInput extends StatelessWidget {
   final String? hint;
   final int maxLines;
   final TextInputType? keyboardType;
+  final bool obscureText;
+  final Widget? suffixIcon;
   final ValueChanged<String>? onChanged;
 
   @override
@@ -24,10 +28,15 @@ class AppInput extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: TextField(
         controller: controller,
-        maxLines: maxLines,
+        maxLines: obscureText ? 1 : maxLines,
         keyboardType: keyboardType,
+        obscureText: obscureText,
         onChanged: onChanged,
-        decoration: InputDecoration(labelText: label, hintText: hint),
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: hint,
+          suffixIcon: suffixIcon,
+        ),
       ),
     );
   }

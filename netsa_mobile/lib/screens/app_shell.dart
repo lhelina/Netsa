@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../core/constants/app_colors.dart';
 import '../services/app_state.dart';
 import '../widgets/app_note.dart';
 import '../widgets/demo_page.dart';
 import 'assistant_screens.dart';
+import 'auth_screens.dart';
 import 'onboarding_screens.dart';
 import 'records_screens.dart';
 import 'safety_screens.dart';
@@ -50,14 +52,24 @@ class _AppShellState extends State<AppShell> {
             builder: (context, constraints) => Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 560),
-                child: _screenFor(_state.screen),
+                child: Material(
+                  color: _state.screen == 'disguise'
+                      ? AppColors.calculatorBackground
+                      : AppColors.surface,
+                  child: SizedBox.expand(child: _screenFor(_state.screen)),
+                ),
               ),
             ),
           ),
           bottomNavigationBar: _showNavigation
-              ? _NetsaNavigationBar(
-                  selectedIndex: _selectedTab,
-                  onSelected: (index) => _state.navigateTab(_tabFor(index)),
+              ? DecoratedBox(
+                  decoration: const BoxDecoration(
+                    border: Border(top: BorderSide(color: AppColors.border)),
+                  ),
+                  child: _NetsaNavigationBar(
+                    selectedIndex: _selectedTab,
+                    onSelected: (index) => _state.navigateTab(_tabFor(index)),
+                  ),
                 )
               : null,
         ),
@@ -70,6 +82,7 @@ class _AppShellState extends State<AppShell> {
     'language',
     'privacy',
     'disguise',
+    'auth',
   }.contains(_state.screen);
 
   int get _selectedTab => switch (_state.screen) {
@@ -112,6 +125,7 @@ class _AppShellState extends State<AppShell> {
 
   Widget _screenFor(String screen) => switch (screen) {
     'welcome' => WelcomeScreen(state: _state),
+    'auth' => AuthScreen(state: _state),
     'language' => LanguageScreen(state: _state),
     'privacy' => PrivacyScreen(state: _state),
     'home' => HomeScreen(state: _state),

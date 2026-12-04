@@ -8,6 +8,7 @@ import '../widgets/app_card.dart';
 import '../widgets/app_input.dart';
 import '../widgets/app_note.dart';
 import '../widgets/demo_page.dart';
+import '../widgets/provider_card.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({required this.state, super.key});
@@ -41,7 +42,22 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       for (final message in widget.state.messages)
         _ChatBubble(text: message.text, mine: message.isUser),
+      if (widget.state.chatProviders.isNotEmpty) ...[
+        const SizedBox(height: 6),
+        Text(
+          'Verified matching providers',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 8),
+        for (final provider in widget.state.chatProviders)
+          ProviderCard(
+            provider: provider,
+            onTap: () => widget.state.openProvider(provider),
+          ),
+      ],
       Wrap(
+        spacing: 8,
+        runSpacing: 6,
         children: [
           for (final prompt in const [
             'Find a safe place',
@@ -50,6 +66,16 @@ class _ChatScreenState extends State<ChatScreen> {
             'Urgent help',
           ])
             ActionChip(
+              backgroundColor: Colors.white,
+              side: const BorderSide(color: AppColors.inputBorder),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              labelStyle: const TextStyle(
+                color: AppColors.burgundy,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
               label: Text(prompt),
               onPressed: widget.state.chatLoading
                   ? null
@@ -117,8 +143,13 @@ class _ChatBubble extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 9),
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: mine ? AppColors.purple : AppColors.lightPurple,
-        borderRadius: BorderRadius.circular(16),
+        color: mine ? AppColors.burgundy : AppColors.lightBurgundy,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(mine ? 16 : 4),
+          topRight: Radius.circular(mine ? 4 : 16),
+          bottomLeft: const Radius.circular(16),
+          bottomRight: const Radius.circular(16),
+        ),
       ),
       child: Text(
         text,
@@ -131,24 +162,49 @@ class _ChatBubble extends StatelessWidget {
   );
 }
 
-class VoiceScreen extends StatelessWidget {
+class VoiceScreen extends StatefulWidget {
   const VoiceScreen({required this.state, super.key});
 
   final AppState state;
 
   @override
+  State<VoiceScreen> createState() => _VoiceScreenState();
+}
+
+class _VoiceScreenState extends State<VoiceScreen> {
+  final _ttsText = TextEditingController();
+
+  @override
+  void dispose() {
+    _ttsText.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openAudio(String url) async {
+    final launched = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open audio link.')),
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) => DemoPage(
-    state: state,
+    state: widget.state,
     kicker: 'Voice assistant',
     title: 'Speak in your language',
-    description: 'Voice interaction concept.',
+    description: 'Voice guidance and Addis AI speech synthesis.',
     children: [
-      const SizedBox(height: 28),
+      const SizedBox(height: 16),
       const Center(
         child: Text(
           '▂▅▇▃▆▂',
           style: TextStyle(
-            fontSize: 70,
+            fontSize: 64,
             color: AppColors.secondary,
             letterSpacing: 4,
           ),
@@ -156,14 +212,46 @@ class VoiceScreen extends StatelessWidget {
       ),
       AppButton(
         label: 'Simulate voice input',
-        onPressed: () => state.ask('Find a safe place'),
+        onPressed: () => widget.state.ask('Find a safe place'),
+      ),
+      const SizedBox(height: 12),
+      AppInput(
+        controller: _ttsText,
+        label: 'Text for voice synthesis (Amharic, Oromo, or Tigrinya)',
+        hint: 'Enter text to generate spoken audio',
+        maxLines: 2,
+      ),
+      if (widget.state.voiceError case final error?)
+        AppNote(error, icon: Icons.error_outline),
+      if (widget.state.voiceLoading) ...[
+        const LinearProgressIndicator(),
+        const SizedBox(height: 8),
+      ],
+      if (widget.state.voiceResult case final result?)
+        AppButton(
+          label: 'Play generated audio (${result.format})',
+          icon: Icons.volume_up_outlined,
+          variant: AppButtonVariant.light,
+          onPressed: () => _openAudio(result.audioUrl),
+        ),
+      AppButton(
+        label: widget.state.voiceLoading
+            ? 'Generating voice…'
+            : 'Generate voice audio',
+        variant: AppButtonVariant.light,
+        onPressed: widget.state.voiceLoading
+            ? null
+            : () => widget.state.synthesizeVoicePrompt(_ttsText.text),
       ),
       AppButton(
         label: 'Return to chat',
         variant: AppButtonVariant.light,
-        onPressed: () => state.navigate('chat'),
+        onPressed: () => widget.state.navigate('chat'),
       ),
-      const AppNote('No microphone recording or speech recognition.'),
+      const AppNote(
+        'Voice synthesis sends text to Addis AI. No live microphone stream is opened.',
+        icon: Icons.info_outline,
+      ),
     ],
   );
 }
@@ -182,31 +270,31 @@ class DigitalSafetyScreen extends StatelessWidget {
         'Explore support for online harassment, blackmail and unwanted image sharing.',
     children: [
       AppCard(
-        glyph: '◎',
+        icon: Icons.manage_search_rounded,
         title: 'Analyze a threatening message',
         subtitle: 'Private text analysis demo',
         onTap: () => state.navigate('analysis'),
       ),
       AppCard(
-        glyph: '▤',
+        icon: Icons.hide_image_outlined,
         title: 'Image abuse & sextortion',
         subtitle: 'Removal and reporting options',
         onTap: () => state.navigate('imageHelp'),
       ),
       AppCard(
-        glyph: '▣',
+        icon: Icons.lock_outline_rounded,
         title: 'Preserve evidence',
         subtitle: 'Use your existing private vault',
         onTap: () => state.navigate('vault'),
       ),
       AppCard(
-        glyph: '◉',
+        icon: Icons.verified_user_outlined,
         title: 'Account safety',
         subtitle: 'Review digital safety steps',
         onTap: () => state.navigate('accountSafety'),
       ),
       AppCard(
-        glyph: '♡',
+        icon: Icons.balance_rounded,
         title: 'Legal support',
         subtitle: 'Explore a confidential referral',
         onTap: () => state.openService('Legal'),
@@ -287,6 +375,19 @@ class _ThreatAnalysisScreenState extends State<ThreatAnalysisScreen> {
       ],
       if (widget.state.threatAnalysis.isNotEmpty) ...[
         _AnalysisResult(widget.state.threatAnalysis),
+        if (widget.state.threatProviders.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Verified support options',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          for (final provider in widget.state.threatProviders)
+            ProviderCard(
+              provider: provider,
+              onTap: () => widget.state.openProvider(provider),
+            ),
+        ],
         AppButton(
           label: 'Create incident draft',
           onPressed: widget.state.createThreatReport,
@@ -323,7 +424,7 @@ class _AnalysisResult extends StatelessWidget {
     margin: const EdgeInsets.symmetric(vertical: 10),
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: AppColors.lightPurple,
+      color: AppColors.lightBurgundy,
       borderRadius: BorderRadius.circular(13),
     ),
     child: Column(

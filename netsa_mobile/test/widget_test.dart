@@ -2,9 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:netsa_mobile/core/constants/app_colors.dart';
+import 'package:netsa_mobile/models/ai_results.dart';
+import 'package:netsa_mobile/models/auth_session.dart';
+import 'package:netsa_mobile/models/demo_contact.dart';
+import 'package:netsa_mobile/models/demo_referral.dart';
+import 'package:netsa_mobile/models/emergency_alert.dart';
+import 'package:netsa_mobile/models/support_provider.dart';
 import 'package:netsa_mobile/screens/app_shell.dart';
 import 'package:netsa_mobile/services/app_state.dart';
 import 'package:netsa_mobile/services/netsa_api.dart';
+import 'package:netsa_mobile/widgets/app_card.dart';
 
 Widget _appWithState(AppState state) =>
     MaterialApp(home: AppShell(state: state));
@@ -13,6 +21,31 @@ class _FakeNetsaApi implements NetsaApi {
   String? requestedLanguage;
   String analysisResult =
       'POSSIBLE_THREAT\nPossible image-based blackmail or sextortion.';
+  List<SupportProvider> seededProviders = const [
+    SupportProvider(
+      id: 'prov-1',
+      organizationName: 'Verified Care Center',
+      description: 'Confidential counseling and medical support',
+      organizationType: 'CLINIC',
+      phoneNumber: '+251911000111',
+      region: 'Addis Ababa',
+      city: 'Addis Ababa',
+      availableLanguages: ['en', 'am'],
+      verificationStatus: 'VERIFIED',
+      availabilityStatus: 'AVAILABLE',
+      referralEnabled: true,
+      services: [
+        ProviderServiceItem(
+          id: 'srv-1',
+          category: 'COUNSELING',
+          serviceType: 'Counseling',
+        ),
+      ],
+    ),
+  ];
+  final List<DemoContact> _contacts = [];
+  final List<DemoReferral> _referrals = [];
+  String role = 'USER';
 
   @override
   Future<String> reply({
@@ -22,6 +55,24 @@ class _FakeNetsaApi implements NetsaApi {
   }) async {
     requestedLanguage = language;
     return 'Live demo response in $language';
+  }
+
+  @override
+  Future<ChatReplyResult> replyDetailed({
+    required String message,
+    required String language,
+    required List<Map<String, String>> history,
+  }) async {
+    final text = await reply(
+      message: message,
+      language: language,
+      history: history,
+    );
+    return ChatReplyResult(
+      response: text,
+      language: language,
+      providers: seededProviders,
+    );
   }
 
   @override
@@ -36,6 +87,209 @@ class _FakeNetsaApi implements NetsaApi {
     required String text,
     required String language,
   }) async => analysisResult;
+
+  @override
+  Future<ThreatAnalysisResult> analyzeMessageDetailed({
+    required String text,
+    required String language,
+  }) async {
+    final parts = analysisResult.split('\n');
+    return ThreatAnalysisResult(
+      classification: parts.first,
+      explanation: parts.skip(1).join('\n'),
+      supportPathways: const ['digital_safety', 'LEGAL'],
+      providers: seededProviders,
+    );
+  }
+
+  @override
+  Future<VoiceSynthesisResult> synthesizeVoice({
+    required String text,
+    required String language,
+  }) async => const VoiceSynthesisResult(
+    audioUrl: 'https://example.com/audio.mp3',
+    format: 'mp3_44100',
+    voiceId: 'voice-1',
+  );
+
+  @override
+  Future<AuthSession> register({
+    String? email,
+    String? phoneNumber,
+    String? displayName,
+    required String password,
+  }) async => AuthSession(
+    accessToken: 'fake-token',
+    user: AuthUser(
+      id: 'user-1',
+      email: email,
+      phoneNumber: phoneNumber,
+      displayName: displayName ?? 'Tester',
+      role: role,
+    ),
+  );
+
+  @override
+  Future<AuthSession> login({
+    required String emailOrPhone,
+    required String password,
+  }) async => AuthSession(
+    accessToken: 'fake-token',
+    user: AuthUser(
+      id: 'user-1',
+      email: emailOrPhone.contains('@') ? emailOrPhone : null,
+      phoneNumber: emailOrPhone.contains('@') ? null : emailOrPhone,
+      displayName: role == 'ORGANIZATION' ? 'Verified Care Center' : 'Aster',
+      role: role,
+    ),
+  );
+
+  @override
+  Future<SupportCategoriesResponse> getSupportCategories() async =>
+      const SupportCategoriesResponse(
+        categories: ['LEGAL', 'HEALTH', 'SHELTER', 'COUNSELING'],
+        regions: ['Addis Ababa', 'Oromia'],
+      );
+
+  @override
+  Future<List<SupportProvider>> listProviders({
+    String? category,
+    String? region,
+    String? city,
+    String? language,
+    String? query,
+    double? latitude,
+    double? longitude,
+    double radiusKm = 20,
+  }) async => seededProviders;
+
+  @override
+  Future<SupportProvider> getProvider(String providerId) async =>
+      seededProviders.first;
+
+  @override
+  Future<List<DemoContact>> listTrustedContacts({
+    required String token,
+  }) async => List.of(_contacts);
+
+  @override
+  Future<DemoContact> addTrustedContact({
+    required String token,
+    required String contactName,
+    String? relationship,
+    required String phoneNumber,
+    bool isPrimary = false,
+  }) async {
+    final created = DemoContact(
+      id: 'c-${_contacts.length + 1}',
+      name: contactName,
+      phone: phoneNumber,
+      relationship: relationship,
+      isPrimary: isPrimary,
+      isVerified: true,
+    );
+    _contacts.add(created);
+    return created;
+  }
+
+  @override
+  Future<void> deleteTrustedContact({
+    required String token,
+    required String contactId,
+  }) async {
+    _contacts.removeWhere((c) => c.id == contactId);
+  }
+
+  @override
+  Future<EmergencyAlertRecord> createEmergencyAlert({
+    required String token,
+    required List<String> contactIds,
+    required bool consentGiven,
+  }) async => EmergencyAlertRecord(
+    id: 'alert-1',
+    status: 'CREATED_NOT_SENT',
+    deliveryStatus: 'NOT_SENT',
+    recipients: [
+      for (final id in contactIds)
+        EmergencyAlertRecipient(
+          contactId: id,
+          acknowledgementToken: 'tok-$id',
+        ),
+    ],
+  );
+
+  @override
+  Future<EmergencyAlertRecord> getEmergencyAlert({
+    required String token,
+    required String alertId,
+  }) async => const EmergencyAlertRecord(
+    id: 'alert-1',
+    status: 'CREATED_NOT_SENT',
+    deliveryStatus: 'NOT_SENT',
+    recipients: [],
+  );
+
+  @override
+  Future<bool> acknowledgeEmergencyAlert({
+    required String acknowledgementToken,
+  }) async => true;
+
+  @override
+  Future<DemoReferral> createReferral({
+    required String token,
+    required String providerId,
+    required String serviceType,
+    String? optionalMessage,
+    required bool consentGiven,
+    bool shareContactDetails = false,
+  }) async {
+    final created = DemoReferral(
+      id: 'ref-${_referrals.length + 1}',
+      providerId: providerId,
+      type: serviceType,
+      message: optionalMessage ?? '',
+      status: 'PENDING',
+    );
+    _referrals.add(created);
+    return created;
+  }
+
+  @override
+  Future<List<DemoReferral>> listMyReferrals({required String token}) async =>
+      List.of(_referrals);
+
+  @override
+  Future<DemoReferral> cancelReferral({
+    required String token,
+    required String referralId,
+  }) async {
+    final item = _referrals.firstWhere((r) => r.id == referralId);
+    item.status = 'CANCELLED';
+    return item;
+  }
+
+  @override
+  Future<OrganizationDashboardData> getOrganizationDashboard({
+    required String token,
+  }) async => OrganizationDashboardData(
+    totalReferrals: _referrals.length,
+    pendingReferrals: _referrals.where((r) => r.status == 'PENDING').length,
+    acknowledgedReferrals: _referrals
+        .where((r) => r.status == 'ACKNOWLEDGED')
+        .length,
+    referrals: List.of(_referrals),
+  );
+
+  @override
+  Future<DemoReferral> updateOrganizationReferralStatus({
+    required String token,
+    required String referralId,
+    required String status,
+  }) async {
+    final item = _referrals.firstWhere((r) => r.id == referralId);
+    item.status = status;
+    return item;
+  }
 
   @override
   void close() {}
@@ -102,10 +356,11 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final state = AppState();
+    final state = AppState(api: _FakeNetsaApi());
     await tester.pumpWidget(_appWithState(state));
     const prototypeScreens = [
       'welcome',
+      'auth',
       'language',
       'privacy',
       'home',
@@ -282,6 +537,174 @@ void main() {
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       expect(state.screen, 'sos');
+    },
+  );
+
+  testWidgets('UI matches final design structure across updated screens', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = AppState();
+    await tester.pumpWidget(_appWithState(state));
+
+    expect(
+      tester.getTopLeft(find.text('netsa')).dy,
+      lessThan(tester.getTopLeft(find.text('Safety.\nOn your terms.')).dy),
+    );
+
+    state.navigate('home');
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('netsa')).dy,
+      lessThan(tester.getTopLeft(find.text('Support, on your terms.')).dy),
+    );
+    expect(find.byType(AppTileGrid), findsOneWidget);
+
+    state.navigate('pathways');
+    await tester.pumpAndSettle();
+    expect(find.byType(AppTileGrid), findsOneWidget);
+
+    state.navigate('referrals');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Organization dashboard'));
+    await tester.pumpAndSettle();
+    expect(state.screen, 'dashboard');
+    expect(find.text('Referral workspace'), findsOneWidget);
+
+    state.navigate('disguise');
+    await tester.pumpAndSettle();
+    final disguiseMaterials = tester.widgetList<Material>(find.byType(Material));
+    expect(
+      disguiseMaterials.any((m) => m.color == AppColors.calculatorBackground),
+      isTrue,
+    );
+  });
+
+  testWidgets('burgundy color palette and aligned icons are applied', (
+    tester,
+  ) async {
+    final state = AppState();
+    await tester.pumpWidget(_appWithState(state));
+
+    final logoText = tester.widget<Text>(find.text('netsa'));
+    expect(logoText.style?.color, const Color(0xFF972B56));
+
+    final dotText = tester.widget<Text>(find.text('.'));
+    expect(dotText.style?.color, const Color(0xFFCA5689));
+
+    final primaryButton = tester.widget<ElevatedButton>(
+      find.widgetWithText(ElevatedButton, 'Get started'),
+    );
+    expect(
+      primaryButton.style?.backgroundColor?.resolve({}),
+      const Color(0xFF9D295C),
+    );
+
+    state.navigate('home');
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.exit_to_app_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.shield_outlined), findsWidgets);
+    expect(find.byIcon(Icons.phonelink_lock_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.healing_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.psychology_outlined), findsOneWidget);
+
+    final heroContainer = tester.widget<Container>(
+      find.byWidgetPredicate((widget) {
+        if (widget is! Container) return false;
+        final decoration = widget.decoration;
+        return decoration is BoxDecoration && decoration.gradient != null;
+      }),
+    );
+    final gradient =
+        (heroContainer.decoration! as BoxDecoration).gradient!
+            as LinearGradient;
+    expect(gradient.colors, const [Color(0xFFA93666), Color(0xFFCA5689)]);
+  });
+
+  testWidgets(
+    'authenticated survivor can browse verified providers, submit referral, and manage contacts',
+    (tester) async {
+      final api = _FakeNetsaApi();
+      final state = AppState(api: api);
+      await tester.pumpWidget(_appWithState(state));
+
+      state.navigate('auth');
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Email or phone number'),
+        'aster@example.com',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Password'),
+        'very-long-password',
+      );
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+      await tester.pumpAndSettle();
+      expect(state.isAuthenticated, isTrue);
+
+      state.navigate('support');
+      await tester.pumpAndSettle();
+      expect(find.text('Verified Care Center'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Verified Care Center'));
+      await tester.tap(find.text('Verified Care Center'));
+      await tester.pumpAndSettle();
+      expect(find.text('Prepare referral'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Prepare referral'));
+      await tester.tap(find.text('Prepare referral'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.text('Share my contact details with this organization.'),
+      );
+      await tester.tap(
+        find.text('Share my contact details with this organization.'),
+      );
+      await tester.ensureVisible(
+        find.text('I consent to send this referral.'),
+      );
+      await tester.tap(find.text('I consent to send this referral.'));
+      await tester.ensureVisible(find.text('Submit referral'));
+      await tester.tap(find.text('Submit referral'));
+      await tester.pumpAndSettle();
+      expect(state.screen, 'referrals');
+      expect(find.text('PENDING'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'signing in from welcome navigates into home instead of back to welcome',
+    (tester) async {
+      final api = _FakeNetsaApi();
+      final state = AppState(api: api);
+      await tester.pumpWidget(_appWithState(state));
+
+      await tester.ensureVisible(find.text('Sign in or create account'));
+      await tester.tap(find.text('Sign in or create account'));
+      await tester.pumpAndSettle();
+      expect(state.screen, 'auth');
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Email or phone number'),
+        '0911123456',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Password'),
+        'very-long-password',
+      );
+      await tester.ensureVisible(
+        find.widgetWithText(ElevatedButton, 'Sign in'),
+      );
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+      await tester.pumpAndSettle();
+
+      expect(state.isAuthenticated, isTrue);
+      expect(state.screen, 'home');
     },
   );
 }

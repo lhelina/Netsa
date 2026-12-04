@@ -1,9 +1,13 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/ai_results.dart';
+import '../models/auth_session.dart';
 import '../models/chat_message.dart';
 import '../models/demo_contact.dart';
 import '../models/demo_record.dart';
 import '../models/demo_referral.dart';
+import '../models/emergency_alert.dart';
+import '../models/support_provider.dart';
 import 'netsa_api.dart';
 
 class AppState extends ChangeNotifier {
@@ -17,10 +21,32 @@ class AppState extends ChangeNotifier {
   String screen = 'welcome';
   final List<String> _history = [];
   String language = 'English';
+
+  AuthSession? session;
+  bool authLoading = false;
+  String? authError;
+
   final List<DemoContact> contacts = [];
+  bool contactsLoading = false;
+  String? contactsError;
+
+  EmergencyAlertRecord? latestAlert;
+  bool alertLoading = false;
+  String? alertError;
+  bool alertAcknowledged = false;
+
   final List<DemoRecord> records = [];
   final List<DemoReferral> referrals = [];
+  bool referralsLoading = false;
+  String? referralsError;
+
+  OrganizationDashboardData? organizationDashboard;
+  bool orgLoading = false;
+  String? orgError;
+
   final List<ChatMessage> messages = [];
+  List<SupportProvider> chatProviders = [];
+
   final Map<String, bool> preferences = {
     'gesture': false,
     'voice': false,
@@ -35,21 +61,59 @@ class AppState extends ChangeNotifier {
   String gesturePattern = 'Triple shake';
   String threatText = '';
   String threatAnalysis = '';
+  List<String> threatPathways = [];
+  List<SupportProvider> threatProviders = [];
   bool threatAnalysisLoading = false;
   String? threatAnalysisError;
+
   String directoryFilter = 'All';
+  String? regionFilter;
+  String providerSearchQuery = '';
+  List<String> regions = const [
+    'Addis Ababa',
+    'Oromia',
+    'Amhara',
+    'Tigray',
+    'Sidama',
+    'Somali',
+    'Afar',
+    'Harari',
+    'Dire Dawa',
+    'Benishangul-Gumuz',
+    'Gambela',
+    'South Ethiopia',
+    'Central Ethiopia',
+    'Southwest Ethiopia Peoples\' Region',
+  ];
+  List<SupportProvider> providers = [];
+  bool providersLoading = false;
+  String? providersError;
+  SupportProvider? selectedProvider;
+
   String service = 'Counseling';
   String referralMessage = '';
   bool referralConsent = false;
+  bool shareContactDetails = false;
+  bool referralSubmitting = false;
+
   String ussdChoice = '';
   bool chatLoading = false;
   String? chatError;
   bool translationLoading = false;
   String? translationError;
   String translationResult = '';
+  bool voiceLoading = false;
+  String? voiceError;
+  VoiceSynthesisResult? voiceResult;
+
   int _chatRequestVersion = 0;
   int _translationRequestVersion = 0;
   int _threatAnalysisRequestVersion = 0;
+  int _providersRequestVersion = 0;
+
+  bool get isAuthenticated => session != null;
+  bool get isOrganization => session?.user.isOrganization ?? false;
+  String? get authToken => session?.accessToken;
 
   String get languageCode => switch (language) {
     'አማርኛ · Amharic' => 'am',
@@ -61,11 +125,20 @@ class AppState extends ChangeNotifier {
   bool get canGoBack =>
       _history.isNotEmpty || (screen != 'home' && screen != 'welcome');
 
+  String? get previousScreen => _history.isEmpty ? null : _history.last;
+
+  void clearAuthError() {
+    if (authError == null) return;
+    authError = null;
+    notifyListeners();
+  }
+
   void navigate(String destination) {
     if (destination == screen) return;
     _history.add(screen);
     screen = destination;
     notifyListeners();
+    _onEnterScreen(destination);
   }
 
   void navigateTab(String destination) {
@@ -73,6 +146,7 @@ class AppState extends ChangeNotifier {
     _history.clear();
     screen = destination;
     notifyListeners();
+    _onEnterScreen(destination);
   }
 
   bool goBack() {
@@ -87,6 +161,18 @@ class AppState extends ChangeNotifier {
     screen = _history.removeLast();
     notifyListeners();
     return true;
+  }
+
+  void _onEnterScreen(String destination) {
+    if (destination == 'support') {
+      loadSupportDirectory();
+    } else if (destination == 'contacts' && isAuthenticated) {
+      loadContacts();
+    } else if (destination == 'referrals' && isAuthenticated) {
+      loadMyReferrals();
+    } else if (destination == 'dashboard' && isOrganization) {
+      loadOrganizationDashboard();
+    }
   }
 
   void chooseLanguage(String value) {
@@ -105,6 +191,127 @@ class AppState extends ChangeNotifier {
     navigate('sos');
   }
 
+  Future<bool> login(String emailOrPhone, String password) async {
+    authError = null;
+    if (emailOrPhone.trim().isEmpty || password.isEmpty) {
+      authError = 'Enter your email or phone number and password.';
+      notifyListeners();
+      return false;
+    }
+    authLoading = true;
+    notifyListeners();
+    try {
+      session = await _api.login(
+        emailOrPhone: emailOrPhone,
+        password: password,
+      );
+      await _syncAfterAuth();
+      return true;
+    } on NetsaApiException catch (error) {
+      authError = error.message;
+      return false;
+    } catch (_) {
+      authError = 'Sign in failed. Please try again.';
+      return false;
+    } finally {
+      authLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> register({
+    String? email,
+    String? phoneNumber,
+    String? displayName,
+    required String password,
+  }) async {
+    authError = null;
+    final hasEmail = email != null && email.trim().isNotEmpty;
+    final hasPhone = phoneNumber != null && phoneNumber.trim().isNotEmpty;
+    if (!hasEmail && !hasPhone) {
+      authError = 'Provide an email address or Ethiopian phone number.';
+      notifyListeners();
+      return false;
+    }
+    if (password.length < 12) {
+      authError = 'Password must be at least 12 characters.';
+      notifyListeners();
+      return false;
+    }
+    authLoading = true;
+    notifyListeners();
+    try {
+      session = await _api.register(
+        email: email,
+        phoneNumber: phoneNumber,
+        displayName: displayName,
+        password: password,
+      );
+      await _syncAfterAuth();
+      return true;
+    } on NetsaApiException catch (error) {
+      authError = error.message;
+      return false;
+    } catch (_) {
+      authError = 'Account creation failed. Please try again.';
+      return false;
+    } finally {
+      authLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _syncAfterAuth() async {
+    if (!isAuthenticated) return;
+    if (isOrganization) {
+      await loadOrganizationDashboard();
+    } else {
+      await Future.wait([loadContacts(), loadMyReferrals()]);
+    }
+  }
+
+  void logout() {
+    session = null;
+    authError = null;
+    contacts.clear();
+    referrals.clear();
+    latestAlert = null;
+    alertError = null;
+    alertAcknowledged = false;
+    organizationDashboard = null;
+    orgError = null;
+    notifyListeners();
+  }
+
+  void _handleAuthFailure(NetsaApiException error) {
+    if (error.statusCode == 401 && isAuthenticated) {
+      session = null;
+      authError = 'Your session expired. Please sign in again.';
+    }
+  }
+
+  Future<void> loadContacts() async {
+    final token = authToken;
+    if (token == null) return;
+    contactsLoading = true;
+    contactsError = null;
+    notifyListeners();
+    try {
+      final loaded = await _api.listTrustedContacts(token: token);
+      contacts
+        ..clear()
+        ..addAll(loaded);
+    } on NetsaApiException catch (error) {
+      _handleAuthFailure(error);
+      contactsError = error.message;
+    } catch (_) {
+      contactsError = 'Could not load trusted contacts.';
+    } finally {
+      contactsLoading = false;
+      notifyListeners();
+    }
+  }
+
   bool addContact(String name, String phone) {
     if (name.trim().isEmpty || phone.trim().isEmpty) return false;
     contacts.add(DemoContact(name: name.trim(), phone: phone.trim()));
@@ -112,10 +319,124 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  void removeContact(int index) {
+  Future<bool> addContactRemote({
+    required String name,
+    required String phone,
+    String? relationship,
+    bool isPrimary = false,
+  }) async {
+    final token = authToken;
+    if (token == null) {
+      return addContact(name, phone);
+    }
+    if (name.trim().isEmpty || phone.trim().isEmpty) {
+      contactsError = 'Enter a name and Ethiopian phone number.';
+      notifyListeners();
+      return false;
+    }
+    contactsLoading = true;
+    contactsError = null;
+    notifyListeners();
+    try {
+      await _api.addTrustedContact(
+        token: token,
+        contactName: name,
+        relationship: relationship,
+        phoneNumber: phone,
+        isPrimary: isPrimary,
+      );
+      await loadContacts();
+      return true;
+    } on NetsaApiException catch (error) {
+      _handleAuthFailure(error);
+      contactsError = error.message;
+      contactsLoading = false;
+      notifyListeners();
+      return false;
+    } catch (_) {
+      contactsError = 'Could not save trusted contact.';
+      contactsLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> removeContact(int index) async {
     if (index < 0 || index >= contacts.length) return;
+    final contact = contacts[index];
+    final token = authToken;
+    if (token != null && contact.id != null) {
+      contactsLoading = true;
+      contactsError = null;
+      notifyListeners();
+      try {
+        await _api.deleteTrustedContact(token: token, contactId: contact.id!);
+        contacts.removeAt(index);
+      } on NetsaApiException catch (error) {
+        _handleAuthFailure(error);
+        contactsError = error.message;
+      } catch (_) {
+        contactsError = 'Could not remove trusted contact.';
+      } finally {
+        contactsLoading = false;
+        notifyListeners();
+      }
+      return;
+    }
     contacts.removeAt(index);
     notifyListeners();
+  }
+
+  List<DemoContact> get verifiedContacts =>
+      contacts.where((c) => c.id != null && c.isVerified).toList();
+
+  Future<bool> createBackendEmergencyAlert(List<String> contactIds) async {
+    final token = authToken;
+    if (token == null) return false;
+    alertLoading = true;
+    alertError = null;
+    alertAcknowledged = false;
+    notifyListeners();
+    try {
+      latestAlert = await _api.createEmergencyAlert(
+        token: token,
+        contactIds: contactIds,
+        consentGiven: true,
+      );
+      return true;
+    } on NetsaApiException catch (error) {
+      _handleAuthFailure(error);
+      alertError = error.message;
+      return false;
+    } catch (_) {
+      alertError = 'Could not create emergency alert record.';
+      return false;
+    } finally {
+      alertLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> acknowledgeAlertWithToken(String token) async {
+    alertLoading = true;
+    alertError = null;
+    notifyListeners();
+    try {
+      final ok = await _api.acknowledgeEmergencyAlert(
+        acknowledgementToken: token,
+      );
+      alertAcknowledged = ok;
+      return ok;
+    } on NetsaApiException catch (error) {
+      alertError = error.message;
+      return false;
+    } catch (_) {
+      alertError = 'Could not acknowledge alert token.';
+      return false;
+    } finally {
+      alertLoading = false;
+      notifyListeners();
+    }
   }
 
   void toggleSession() {
@@ -147,6 +468,8 @@ class AppState extends ChangeNotifier {
   void loadSampleThreat() {
     threatText = 'If you do not send money, I will post your private pictures.';
     threatAnalysis = '';
+    threatPathways = [];
+    threatProviders = [];
     threatAnalysisError = null;
     threatAnalysisLoading = false;
     _threatAnalysisRequestVersion++;
@@ -156,6 +479,8 @@ class AppState extends ChangeNotifier {
   void setThreatText(String value) {
     threatText = value;
     threatAnalysis = '';
+    threatPathways = [];
+    threatProviders = [];
     threatAnalysisError = null;
     _threatAnalysisRequestVersion++;
     threatAnalysisLoading = false;
@@ -168,16 +493,20 @@ class AppState extends ChangeNotifier {
     final requestVersion = ++_threatAnalysisRequestVersion;
     threatText = text;
     threatAnalysis = '';
+    threatPathways = [];
+    threatProviders = [];
     threatAnalysisError = null;
     threatAnalysisLoading = true;
     notifyListeners();
     try {
-      final result = await _api.analyzeMessage(
+      final result = await _api.analyzeMessageDetailed(
         text: text,
         language: languageCode,
       );
       if (requestVersion != _threatAnalysisRequestVersion) return true;
-      threatAnalysis = result;
+      threatAnalysis = result.summaryText;
+      threatPathways = result.supportPathways;
+      threatProviders = result.providers;
     } on NetsaApiException catch (error) {
       if (requestVersion != _threatAnalysisRequestVersion) return true;
       threatAnalysisError = error.message;
@@ -230,13 +559,14 @@ class AppState extends ChangeNotifier {
     screen = 'chat';
     notifyListeners();
     try {
-      final response = await _api.reply(
+      final result = await _api.replyDetailed(
         message: prompt,
         language: languageCode,
         history: history,
       );
       if (requestVersion != _chatRequestVersion) return;
-      messages.add(ChatMessage(text: response, isUser: false));
+      messages.add(ChatMessage(text: result.response, isUser: false));
+      chatProviders = result.providers;
     } on NetsaApiException catch (error) {
       if (requestVersion != _chatRequestVersion) return;
       chatError = error.message;
@@ -251,17 +581,27 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> translateEnglishToAmharic(String text) async {
+  Future<void> translateText(
+    String text, {
+    String sourceLanguage = 'en',
+    String? targetLanguage,
+  }) async {
+    final target = targetLanguage ?? (languageCode == 'en' ? 'am' : languageCode);
     final source = text.trim();
     translationResult = '';
     translationError = null;
     if (source.isEmpty) {
-      translationError = 'Enter some English text to translate.';
+      translationError = 'Enter some text to translate.';
       notifyListeners();
       return;
     }
     if (source.length > 5000) {
       translationError = 'Please keep the text under 5,000 characters.';
+      notifyListeners();
+      return;
+    }
+    if (sourceLanguage == target) {
+      translationError = 'Source and target languages must differ.';
       notifyListeners();
       return;
     }
@@ -272,8 +612,8 @@ class AppState extends ChangeNotifier {
     try {
       final result = await _api.translate(
         text: source,
-        sourceLanguage: 'en',
-        targetLanguage: 'am',
+        sourceLanguage: sourceLanguage,
+        targetLanguage: target,
       );
       if (requestVersion != _translationRequestVersion) return;
       translationResult = result;
@@ -291,28 +631,135 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<void> translateEnglishToAmharic(String text) => translateText(
+    text,
+    sourceLanguage: 'en',
+    targetLanguage: 'am',
+  );
+
+  Future<void> synthesizeVoicePrompt(String text, {String? lang}) async {
+    final trimmed = text.trim();
+    final effectiveLang =
+        lang ?? (const {'am', 'om', 'ti'}.contains(languageCode) ? languageCode : 'am');
+    voiceError = null;
+    voiceResult = null;
+    if (trimmed.isEmpty) {
+      voiceError = 'Enter text to synthesize.';
+      notifyListeners();
+      return;
+    }
+    voiceLoading = true;
+    notifyListeners();
+    try {
+      voiceResult = await _api.synthesizeVoice(
+        text: trimmed,
+        language: effectiveLang,
+      );
+    } on NetsaApiException catch (error) {
+      voiceError = error.message;
+    } catch (_) {
+      voiceError = 'Voice synthesis failed. Please try again.';
+    } finally {
+      voiceLoading = false;
+      notifyListeners();
+    }
+  }
+
   void clearChat() {
     _chatRequestVersion++;
     messages.clear();
+    chatProviders = [];
     chatError = null;
     chatLoading = false;
     notifyListeners();
   }
 
+  Future<void> loadSupportDirectory({
+    double? latitude,
+    double? longitude,
+  }) async {
+    final requestVersion = ++_providersRequestVersion;
+    providersLoading = true;
+    providersError = null;
+    notifyListeners();
+    try {
+      final categoryParam = directoryFilter == 'All' ? null : directoryFilter;
+      final results = await Future.wait([
+        _api.getSupportCategories(),
+        _api.listProviders(
+          category: categoryParam,
+          region: regionFilter,
+          query: providerSearchQuery,
+          latitude: latitude,
+          longitude: longitude,
+        ),
+      ]);
+      if (requestVersion != _providersRequestVersion) return;
+      final cats = results[0] as SupportCategoriesResponse;
+      if (cats.regions.isNotEmpty) {
+        regions = cats.regions;
+      }
+      providers = results[1] as List<SupportProvider>;
+    } on NetsaApiException catch (error) {
+      if (requestVersion != _providersRequestVersion) return;
+      providersError = error.message;
+    } catch (_) {
+      if (requestVersion != _providersRequestVersion) return;
+      providersError = 'Could not load support directory.';
+    } finally {
+      if (requestVersion == _providersRequestVersion) {
+        providersLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
   void setDirectoryFilter(String value) {
     directoryFilter = value;
+    notifyListeners();
+    loadSupportDirectory();
+  }
+
+  void setRegionFilter(String? value) {
+    regionFilter = (value == null || value.isEmpty) ? null : value;
+    notifyListeners();
+    loadSupportDirectory();
+  }
+
+  void setProviderSearchQuery(String value) {
+    providerSearchQuery = value;
     notifyListeners();
   }
 
   void openService(String value) {
     service = value;
+    selectedProvider = null;
+    directoryFilter = value;
+    navigate('service');
+    loadSupportDirectory();
+  }
+
+  void openProvider(SupportProvider provider) {
+    selectedProvider = provider;
+    if (provider.services.isNotEmpty) {
+      final raw = provider.services.first.category;
+      service = raw[0].toUpperCase() + raw.substring(1).toLowerCase();
+    }
     navigate('service');
   }
 
-  void updateReferral(String selectedService, String message, bool consent) {
+  void updateReferral(
+    String selectedService,
+    String message,
+    bool consent, {
+    bool? shareContact,
+  }) {
     service = selectedService;
     referralMessage = message;
     referralConsent = consent;
+    if (shareContact != null) {
+      shareContactDetails = shareContact;
+    }
   }
 
   bool submitReferral(String selectedService, String message, bool consent) {
@@ -328,8 +775,139 @@ class AppState extends ChangeNotifier {
     );
     referralConsent = false;
     referralMessage = '';
+    shareContactDetails = false;
     navigate('referrals');
     return true;
+  }
+
+  Future<bool> submitReferralRemote({
+    required String providerId,
+    required String serviceType,
+    required String message,
+    required bool consent,
+    required bool shareContact,
+  }) async {
+    final token = authToken;
+    if (token == null) {
+      return submitReferral(serviceType, message, consent);
+    }
+    if (!consent) return false;
+    referralSubmitting = true;
+    referralsError = null;
+    notifyListeners();
+    try {
+      await _api.createReferral(
+        token: token,
+        providerId: providerId,
+        serviceType: serviceType,
+        optionalMessage: message,
+        consentGiven: consent,
+        shareContactDetails: shareContact,
+      );
+      referralConsent = false;
+      referralMessage = '';
+      shareContactDetails = false;
+      await loadMyReferrals();
+      navigate('referrals');
+      return true;
+    } on NetsaApiException catch (error) {
+      _handleAuthFailure(error);
+      referralsError = error.message;
+      return false;
+    } catch (_) {
+      referralsError = 'Could not submit referral.';
+      return false;
+    } finally {
+      referralSubmitting = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMyReferrals() async {
+    final token = authToken;
+    if (token == null) return;
+    referralsLoading = true;
+    referralsError = null;
+    notifyListeners();
+    try {
+      final loaded = await _api.listMyReferrals(token: token);
+      referrals
+        ..clear()
+        ..addAll(loaded);
+    } on NetsaApiException catch (error) {
+      _handleAuthFailure(error);
+      referralsError = error.message;
+    } catch (_) {
+      referralsError = 'Could not load referrals.';
+    } finally {
+      referralsLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> cancelReferralRemote(String referralId) async {
+    final token = authToken;
+    if (token == null) return;
+    referralsLoading = true;
+    referralsError = null;
+    notifyListeners();
+    try {
+      await _api.cancelReferral(token: token, referralId: referralId);
+      await loadMyReferrals();
+    } on NetsaApiException catch (error) {
+      _handleAuthFailure(error);
+      referralsError = error.message;
+      referralsLoading = false;
+      notifyListeners();
+    } catch (_) {
+      referralsError = 'Could not cancel referral.';
+      referralsLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadOrganizationDashboard() async {
+    final token = authToken;
+    if (token == null || !isOrganization) return;
+    orgLoading = true;
+    orgError = null;
+    notifyListeners();
+    try {
+      organizationDashboard = await _api.getOrganizationDashboard(token: token);
+    } on NetsaApiException catch (error) {
+      _handleAuthFailure(error);
+      orgError = error.message;
+    } catch (_) {
+      orgError = 'Could not load organization workspace.';
+    } finally {
+      orgLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> updateOrgReferralStatus(String referralId, String status) async {
+    final token = authToken;
+    if (token == null || !isOrganization) return;
+    orgLoading = true;
+    orgError = null;
+    notifyListeners();
+    try {
+      await _api.updateOrganizationReferralStatus(
+        token: token,
+        referralId: referralId,
+        status: status,
+      );
+      await loadOrganizationDashboard();
+    } on NetsaApiException catch (error) {
+      _handleAuthFailure(error);
+      orgError = error.message;
+      orgLoading = false;
+      notifyListeners();
+    } catch (_) {
+      orgError = 'Could not update referral status.';
+      orgLoading = false;
+      notifyListeners();
+    }
   }
 
   void acknowledgeReferral(int index) {
@@ -415,25 +993,48 @@ class AppState extends ChangeNotifier {
     _chatRequestVersion++;
     _translationRequestVersion++;
     _threatAnalysisRequestVersion++;
+    _providersRequestVersion++;
+    session = null;
+    authError = null;
+    authLoading = false;
     contacts.clear();
+    contactsError = null;
+    latestAlert = null;
+    alertError = null;
+    alertAcknowledged = false;
     records.clear();
     referrals.clear();
+    referralsError = null;
+    organizationDashboard = null;
+    orgError = null;
     messages.clear();
+    chatProviders = [];
     chatError = null;
     chatLoading = false;
     translationError = null;
     translationResult = '';
     translationLoading = false;
+    voiceError = null;
+    voiceResult = null;
+    voiceLoading = false;
     draft = '';
     category = 'Physical violence';
     threatText = '';
     threatAnalysis = '';
+    threatPathways = [];
+    threatProviders = [];
     threatAnalysisError = null;
     threatAnalysisLoading = false;
     secretPhrase = '';
     sessionActive = false;
     referralConsent = false;
     referralMessage = '';
+    shareContactDetails = false;
+    selectedProvider = null;
+    providers = [];
+    providersError = null;
+    regionFilter = null;
+    providerSearchQuery = '';
     preferences.updateAll((key, _) => false);
     directoryFilter = 'All';
     calculatorDisplay = '0';
