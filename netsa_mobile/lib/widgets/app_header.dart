@@ -81,8 +81,8 @@ class _RoundButton extends StatelessWidget {
       tooltip: label,
       onPressed: onPressed,
       style: IconButton.styleFrom(
-        backgroundColor: AppColors.lightBurgundy,
-        foregroundColor: AppColors.burgundy,
+        backgroundColor: AppColors.noteBackground,
+        foregroundColor: AppColors.text,
         fixedSize: const Size(40, 40),
       ),
       icon: Icon(icon, size: 20),

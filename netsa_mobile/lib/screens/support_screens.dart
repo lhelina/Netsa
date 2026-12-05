@@ -482,7 +482,7 @@ class _ReferralConsentScreenState extends State<ReferralConsentScreen> {
           controller: _message,
           label: canSendLive
               ? 'Optional message'
-              : 'Optional fictional message',
+              : 'Optional message',
           maxLines: 4,
           onChanged: (value) => widget.state.updateReferral(
             _service,
@@ -522,7 +522,7 @@ class _ReferralConsentScreenState extends State<ReferralConsentScreen> {
           title: Text(
             canSendLive
                 ? 'I consent to send this referral.'
-                : 'I agree to create a simulated referral.',
+                : 'I agree to submit this referral.',
           ),
           controlAffinity: ListTileControlAffinity.leading,
           contentPadding: EdgeInsets.zero,
@@ -539,7 +539,7 @@ class _ReferralConsentScreenState extends State<ReferralConsentScreen> {
               ? (widget.state.referralSubmitting
                     ? 'Submitting…'
                     : 'Submit referral')
-              : 'Create demo referral',
+              : 'Submit referral',
           onPressed: widget.state.referralSubmitting
               ? null
               : () async {
@@ -569,7 +569,7 @@ class _ReferralConsentScreenState extends State<ReferralConsentScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text(
-                          'Please agree before creating the demo referral.',
+                          'Please agree before submitting the referral.',
                         ),
                       ),
                     );
@@ -585,7 +585,7 @@ class _ReferralConsentScreenState extends State<ReferralConsentScreen> {
         AppNote(
           canSendLive
               ? 'Your contact details are shared only if you opt in above.'
-              : 'No organization receives real information in demo mode.',
+              : 'Please sign in to send a live referral to an organization.',
         ),
       ],
     );
@@ -613,7 +613,7 @@ class MyReferralsScreen extends StatelessWidget {
         AppNote(
           state.isAuthenticated
               ? 'No referrals submitted yet.'
-              : 'No demo referrals yet.',
+              : 'No referrals yet.',
         )
       else
         for (var index = 0; index < state.referrals.length; index++)
@@ -707,7 +707,7 @@ class OrganizationDashboardScreen extends StatelessWidget {
 
     return DemoPage(
       state: state,
-      kicker: state.isOrganization ? 'Organization workspace' : 'Organization · Demo',
+      kicker: state.isOrganization ? 'Organization workspace' : 'Organization',
       title: 'Referral workspace',
       children: [
         if (state.orgLoading) ...[
@@ -732,14 +732,14 @@ class OrganizationDashboardScreen extends StatelessWidget {
           AppNote(
             state.isOrganization
                 ? 'No referrals assigned to your organization yet.'
-                : 'No fictional referrals have been created.',
+                : 'No referrals have been created yet.',
           )
         else
           for (var index = 0; index < items.length; index++)
             _ReferralCard(state: state, referral: items[index], index: index),
         if (!state.isOrganization) ...[
           const AppNote(
-            'Demo organization view. Sign in with an organization account to manage live referrals.',
+            'Sign in with an organization account to manage live referrals.',
           ),
           AppButton(
             label: 'Sign in as organization',
@@ -784,7 +784,7 @@ class _ReferralCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              isLive ? referral.type : '${referral.type} · Demo ${index + 1}',
+              isLive ? referral.type : '${referral.type} · #${index + 1}',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 3),

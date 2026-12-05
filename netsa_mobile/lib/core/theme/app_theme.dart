@@ -79,7 +79,8 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
         indicatorColor: AppColors.lightBurgundy,
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(

@@ -75,7 +75,7 @@ class EmotionalScreen extends StatelessWidget {
       AppCard(
         icon: Icons.chat_bubble_outline_rounded,
         title: 'Talk privately',
-        subtitle: 'AI guidance demo',
+        subtitle: 'AI safety guidance',
         onTap: () => state.navigate('chat'),
       ),
       AppCard(
@@ -675,7 +675,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
         content: Text(
           widget.state.isAuthenticated
               ? 'This trusted contact will be removed from your account.'
-              : 'This fictional demo contact will be removed.',
+              : 'This contact will be removed.',
         ),
         actions: [
           TextButton(
@@ -728,7 +728,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
         AppInput(
           controller: _phone,
           label: 'Phone',
-          hint: authed ? '+251911123456 or 0911123456' : 'Fictional number',
+          hint: '+251911123456 or 0911123456',
           keyboardType: TextInputType.phone,
         ),
         if (authed) ...[
@@ -873,7 +873,7 @@ class RecipientScreen extends StatelessWidget {
         : null;
     return DemoPage(
       state: state,
-      kicker: alert != null ? 'Emergency alert · Created' : 'Trusted contact · Demo',
+      kicker: alert != null ? 'Emergency alert · Created' : 'Trusted contact',
       title: 'A safety alert',
       children: [
         Container(
@@ -902,7 +902,7 @@ class RecipientScreen extends StatelessWidget {
               Text(
                 alert != null
                     ? 'Delivery: ${alert.deliveryStatus} · No SMS sent by server'
-                    : 'Fictional sender · Location not collected',
+                    : 'Sender · Location not collected',
                 style: const TextStyle(color: AppColors.heroTint),
               ),
             ],

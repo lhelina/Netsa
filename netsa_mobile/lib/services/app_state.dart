@@ -714,7 +714,7 @@ class AppState extends ChangeNotifier {
   void saveThreatEvidence() {
     if (threatText.isNotEmpty) {
       records.add(
-        DemoRecord(title: 'Digital abuse · Demo message', text: threatText),
+        DemoRecord(title: 'Digital safety · Saved message', text: threatText),
       );
     }
     navigate('vault');
@@ -953,7 +953,7 @@ class AppState extends ChangeNotifier {
       DemoReferral(
         type: selectedService,
         message: message,
-        status: 'Demo pending',
+        status: 'Pending',
       ),
     );
     referralConsent = false;
@@ -1101,7 +1101,7 @@ class AppState extends ChangeNotifier {
 
   void addEvidence(String title) {
     if (title.trim().isEmpty) return;
-    records.add(DemoRecord(title: title.trim(), text: 'Demo evidence label'));
+    records.add(DemoRecord(title: title.trim(), text: 'Evidence record'));
     notifyListeners();
   }
 

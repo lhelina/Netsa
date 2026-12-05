@@ -18,7 +18,7 @@ class SettingsScreen extends StatelessWidget {
     final clear = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Clear demo data?'),
+        title: const Text('Clear local data?'),
         content: const Text(
           'Contacts, reports, referrals and chat history will be removed.',
         ),
@@ -121,7 +121,7 @@ class SettingsScreen extends StatelessWidget {
             onPressed: state.logout,
           ),
         AppButton(
-          label: 'Clear demo data',
+          label: 'Clear local data',
           variant: AppButtonVariant.light,
           onPressed: () => _confirmReset(context),
         ),
@@ -326,7 +326,7 @@ class CalculatorScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       AppButton(
-                        label: 'Return to prototype (demo only)',
+                        label: 'Return to Netsa',
                         variant: AppButtonVariant.light,
                         onPressed: () => state.navigate('home'),
                       ),

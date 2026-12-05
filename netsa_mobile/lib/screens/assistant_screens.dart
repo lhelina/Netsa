@@ -21,110 +21,238 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final _message = TextEditingController();
+  final _scrollController = ScrollController();
 
   @override
   void dispose() {
     _message.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
+  void _send() {
+    final text = _message.text.trim();
+    if (widget.state.chatLoading || text.isEmpty) return;
+    widget.state.sendMessage(text);
+    _message.clear();
+    FocusScope.of(context).unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
   @override
-  Widget build(BuildContext context) => DemoPage(
-    state: widget.state,
-    kicker: 'AI navigator',
-    title: 'How can we support you?',
-    children: [
-      const _ChatBubble(
-        text:
-            'Welcome. Share as much or as little as you choose. '
-            'What would help today?',
-        mine: false,
-      ),
-      for (final message in widget.state.messages)
-        _ChatBubble(text: message.text, mine: message.isUser),
-      if (widget.state.chatProviders.isNotEmpty) ...[
-        const SizedBox(height: 6),
-        Text(
-          'Verified matching providers',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 8),
-        for (final provider in widget.state.chatProviders)
-          ProviderCard(
-            provider: provider,
-            onTap: () => widget.state.openProvider(provider),
-          ),
-      ],
-      Wrap(
-        spacing: 8,
-        runSpacing: 6,
-        children: [
-          for (final prompt in const [
-            'Find a safe place',
-            'Understand my rights',
-            'Document an incident',
-            'Urgent help',
-          ])
-            ActionChip(
-              backgroundColor: Colors.white,
-              side: const BorderSide(color: AppColors.inputBorder),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(bottom: BorderSide(color: AppColors.border)),
               ),
-              labelStyle: const TextStyle(
-                color: AppColors.burgundy,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Back',
+                    onPressed: state.goBack,
+                    icon: const Icon(Icons.arrow_back, color: AppColors.text),
+                  ),
+                  const SizedBox(width: 4),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Netsa AI',
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Private · Conversations are not saved',
+                          style: TextStyle(
+                            color: AppColors.secondaryText,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (state.messages.isNotEmpty)
+                    IconButton(
+                      tooltip: 'Clear conversation',
+                      onPressed: state.clearChat,
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: AppColors.secondaryText,
+                      ),
+                    ),
+                  IconButton(
+                    tooltip: 'Quick exit to calculator',
+                    onPressed: () => state.navigate('disguise'),
+                    icon: const Icon(
+                      Icons.exit_to_app_rounded,
+                      color: AppColors.text,
+                    ),
+                  ),
+                ],
               ),
-              label: Text(prompt),
-              onPressed: widget.state.chatLoading
-                  ? null
-                  : () => widget.state.sendMessage(prompt),
             ),
-        ],
+            Expanded(
+              child: ListView(
+                controller: _scrollController,
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                children: [
+                  const _ChatBubble(
+                    text:
+                        'Welcome to Netsa. Share as much or as little as you '
+                        'choose—avoid names or identifying details. How can I '
+                        'support you today?',
+                    mine: false,
+                  ),
+                  for (final message in state.messages)
+                    _ChatBubble(text: message.text, mine: message.isUser),
+                  if (state.chatLoading)
+                    const _ChatBubble(text: 'Thinking…', mine: false),
+                  if (state.chatProviders.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Verified matching providers',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    for (final provider in state.chatProviders)
+                      ProviderCard(
+                        provider: provider,
+                        onTap: () => state.openProvider(provider),
+                      ),
+                  ],
+                  if (state.chatError case final error?)
+                    AppNote(error, icon: Icons.error_outline),
+                ],
+              ),
+            ),
+            if (state.messages.isEmpty)
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Row(
+                  children: [
+                    for (final prompt in const [
+                      'Find a safe place',
+                      'Understand my rights',
+                      'Document an incident',
+                      'Urgent help',
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ActionChip(
+                          backgroundColor: Colors.white,
+                          side: const BorderSide(color: AppColors.border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          labelStyle: const TextStyle(
+                            color: AppColors.text,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          label: Text(prompt),
+                          onPressed: state.chatLoading
+                              ? null
+                              : () => state.sendMessage(prompt),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(top: BorderSide(color: AppColors.border)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  IconButton(
+                    tooltip: 'Voice conversation',
+                    onPressed: () => state.navigate('voice'),
+                    icon: const Icon(
+                      Icons.mic_none_rounded,
+                      color: AppColors.secondaryText,
+                    ),
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: _message,
+                      minLines: 1,
+                      maxLines: 4,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _send(),
+                      decoration: InputDecoration(
+                        hintText: 'Ask anything privately...',
+                        hintStyle: const TextStyle(
+                          color: AppColors.secondaryText,
+                          fontSize: 14,
+                        ),
+                        filled: true,
+                        fillColor: AppColors.noteBackground,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: const BorderSide(color: AppColors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: const BorderSide(color: AppColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: const BorderSide(
+                            color: AppColors.burgundy,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'Send message',
+                    onPressed: state.chatLoading ? null : _send,
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.burgundy,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: AppColors.border,
+                      fixedSize: const Size(42, 42),
+                    ),
+                    icon: const Icon(Icons.arrow_upward_rounded, size: 20),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
-      const SizedBox(height: 12),
-      AppInput(
-        controller: _message,
-        label: 'Message',
-        hint: 'Avoid names or identifying details',
-        maxLines: 3,
-      ),
-      if (widget.state.chatError case final error?)
-        AppNote(error, icon: Icons.error_outline),
-      if (widget.state.chatLoading) ...[
-        const LinearProgressIndicator(),
-        const SizedBox(height: 8),
-      ],
-      AppButton(
-        label: widget.state.chatLoading ? 'Waiting for AI…' : 'Send message',
-        onPressed: () {
-          if (!widget.state.chatLoading && _message.text.trim().isNotEmpty) {
-            widget.state.sendMessage(_message.text);
-            _message.clear();
-            FocusScope.of(context).unfocus();
-          }
-        },
-      ),
-      AppButton(
-        label: 'Voice conversation',
-        variant: AppButtonVariant.light,
-        onPressed: () => widget.state.navigate('voice'),
-      ),
-      AppButton(
-        label: 'Clear conversation',
-        variant: AppButtonVariant.light,
-        onPressed: widget.state.clearChat,
-      ),
-      const AppNote(
-        'Live Addis AI responses use the language you selected. Messages are '
-        'sent to Addis AI for processing and are not saved by Netsa. Do not '
-        'include names, contact details, or other identifying information. '
-        'This is not professional advice.',
-        icon: Icons.info_outline,
-      ),
-    ],
-  );
+    );
+  }
 }
 
 class _ChatBubble extends StatelessWidget {
@@ -138,23 +266,24 @@ class _ChatBubble extends StatelessWidget {
     alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
     child: Container(
       constraints: BoxConstraints(
-        maxWidth: MediaQuery.sizeOf(context).width * .75,
+        maxWidth: MediaQuery.sizeOf(context).width * .78,
       ),
-      margin: const EdgeInsets.only(bottom: 9),
-      padding: const EdgeInsets.all(13),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: mine ? AppColors.burgundy : AppColors.lightBurgundy,
+        color: mine ? AppColors.burgundy : const Color(0xFFF4F4F5),
         borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(mine ? 16 : 4),
-          topRight: Radius.circular(mine ? 4 : 16),
-          bottomLeft: const Radius.circular(16),
-          bottomRight: const Radius.circular(16),
+          topLeft: Radius.circular(mine ? 18 : 4),
+          topRight: Radius.circular(mine ? 4 : 18),
+          bottomLeft: const Radius.circular(18),
+          bottomRight: const Radius.circular(18),
         ),
       ),
       child: Text(
         text,
         style: TextStyle(
           color: mine ? Colors.white : AppColors.text,
+          fontSize: 14.5,
           height: 1.45,
         ),
       ),
@@ -272,7 +401,7 @@ class DigitalSafetyScreen extends StatelessWidget {
       AppCard(
         icon: Icons.manage_search_rounded,
         title: 'Analyze a threatening message',
-        subtitle: 'Private text analysis demo',
+        subtitle: 'Private text analysis',
         onTap: () => state.navigate('analysis'),
       ),
       AppCard(
@@ -333,7 +462,7 @@ class _ThreatAnalysisScreenState extends State<ThreatAnalysisScreen> {
     kicker: 'Digital safety',
     title: 'Understand the message.',
     description:
-        'Paste fictional threatening text only. Do not upload intimate images.',
+        'Paste threatening text only. Do not upload intimate images.',
     children: [
       AppInput(
         controller: _threat,
@@ -393,7 +522,7 @@ class _ThreatAnalysisScreenState extends State<ThreatAnalysisScreen> {
           onPressed: widget.state.createThreatReport,
         ),
         AppButton(
-          label: 'Save demo evidence',
+          label: 'Save to vault',
           variant: AppButtonVariant.light,
           onPressed: widget.state.saveThreatEvidence,
         ),
