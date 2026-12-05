@@ -69,32 +69,32 @@ class SettingsScreen extends StatelessWidget {
         ] else
           AppCard(
             icon: Icons.login_rounded,
-            title: 'Sign in or create account',
+            title: state.tr('Sign in or create account'),
             subtitle: 'Sync trusted contacts and referrals',
             onTap: () => state.navigate('auth'),
           ),
         AppCard(
           icon: Icons.language_rounded,
-          title: 'Language',
+          title: state.tr('Language'),
           subtitle: state.language,
           onTap: () => state.navigate('language'),
         ),
         AppCard(
           icon: Icons.group_outlined,
-          title: 'Trusted contacts',
+          title: state.tr('Trusted contacts'),
           subtitle: 'Manage your network',
           onTap: () => state.navigate('contacts'),
         ),
         AppCard(
           icon: Icons.sensors_rounded,
-          title: 'Activation',
-          subtitle: 'Gesture and voice',
+          title: state.tr('Activation'),
+          subtitle: state.tr('Gesture and voice'),
           onTap: () => state.navigate('activation'),
         ),
         AppCard(
           icon: Icons.assignment_turned_in_outlined,
-          title: 'My referrals',
-          subtitle: 'Review requests',
+          title: state.tr('My referrals'),
+          subtitle: state.tr('Review requests'),
           onTap: () => state.navigate('referrals'),
         ),
         AppCheckRow(
@@ -104,19 +104,19 @@ class SettingsScreen extends StatelessWidget {
         ),
         AppCard(
           icon: Icons.calculate_outlined,
-          title: 'Calculator disguise',
-          subtitle: 'Quick exit',
+          title: state.tr('Calculator disguise'),
+          subtitle: state.tr('Quick exit'),
           onTap: () => state.navigate('disguise'),
         ),
         AppCard(
           icon: Icons.dialpad_rounded,
-          title: 'Basic phone access',
+          title: state.tr('Basic phone access'),
           subtitle: 'USSD simulator',
           onTap: () => state.navigate('ussd'),
         ),
         if (user != null)
           AppButton(
-            label: 'Sign out',
+            label: state.tr('Sign out'),
             variant: AppButtonVariant.light,
             onPressed: state.logout,
           ),

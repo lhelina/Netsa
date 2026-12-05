@@ -177,38 +177,45 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('drawing L on SosScreen triggers local SOS SMS', (tester) async {
-    final sos = InMemorySosService();
-    final state = AppState(sosService: sos);
-    state.addContact('Hanna', '0911000222');
-    state.navigate('sos');
+  testWidgets(
+    'SosScreen omits inline Draw L pad and ActivationScreen practice pad recognizes L',
+    (tester) async {
+      final sos = InMemorySosService();
+      final state = AppState(sosService: sos);
+      state.addContact('Hanna', '0911000222');
+      state.navigate('sos');
 
-    await tester.pumpWidget(MaterialApp(home: AppShell(state: state)));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(MaterialApp(home: AppShell(state: state)));
+      await tester.pumpAndSettle();
 
-    final padFinder = find.byType(LGesturePad);
-    expect(padFinder, findsOneWidget);
-    await tester.ensureVisible(padFinder);
-    final topLeft = tester.getTopLeft(padFinder);
-    final start = topLeft + const Offset(80, 45);
-    final corner = start + const Offset(0, 95);
+      expect(find.byType(LGesturePad), findsNothing);
+      expect(find.text('Draw "L" for instant SMS SOS'), findsNothing);
 
-    final gesture = await tester.startGesture(start);
-    for (var i = 1; i <= 4; i++) {
-      await gesture.moveTo(start + Offset(0, 95 * (i / 4)));
-    }
-    for (var i = 1; i <= 4; i++) {
-      await gesture.moveTo(corner + Offset(95 * (i / 4), 0));
-    }
-    await gesture.up();
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
+      state.navigate('activation');
+      await tester.pumpAndSettle();
 
-    expect(sos.triggered, hasLength(1));
-    expect(sos.triggered.single.triggerSource, 'In-app L-gesture');
-    expect(sos.triggered.single.recipientCount, 1);
-    expect(find.textContaining('Last SOS (In-app L-gesture)'), findsOneWidget);
-  });
+      final padFinder = find.byType(LGesturePad);
+      expect(padFinder, findsOneWidget);
+      await tester.ensureVisible(padFinder);
+      final topLeft = tester.getTopLeft(padFinder);
+      final start = topLeft + const Offset(80, 45);
+      final corner = start + const Offset(0, 95);
+
+      final gesture = await tester.startGesture(start);
+      for (var i = 1; i <= 4; i++) {
+        await gesture.moveTo(start + Offset(0, 95 * (i / 4)));
+      }
+      for (var i = 1; i <= 4; i++) {
+        await gesture.moveTo(corner + Offset(95 * (i / 4), 0));
+      }
+      await gesture.up();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(find.text('"L" recognized cleanly.'), findsOneWidget);
+      expect(sos.triggered, isEmpty);
+    },
+  );
 
   testWidgets('ActivationScreen saves local SOS trigger config', (tester) async {
     final sos = InMemorySosService();

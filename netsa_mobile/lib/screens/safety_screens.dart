@@ -181,8 +181,8 @@ class SosScreen extends StatelessWidget {
                 ),
                 label: Text(
                   active
-                      ? 'Background protection active'
-                      : 'Background protection off',
+                      ? state.tr('Background protection active')
+                      : state.tr('Background protection off'),
                 ),
               ),
               const SizedBox(height: 16),
@@ -208,17 +208,20 @@ class SosScreen extends StatelessWidget {
                         shape: const CircleBorder(),
                         elevation: 0,
                       ),
-                      child: const Column(
+                      child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
+                          const Text(
                             'SOS',
                             style: TextStyle(
                               fontSize: 26,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                          Text('Send alert', style: TextStyle(fontSize: 12)),
+                          Text(
+                            state.tr('Send alert'),
+                            style: const TextStyle(fontSize: 12),
+                          ),
                         ],
                       ),
                     ),
@@ -229,20 +232,6 @@ class SosScreen extends StatelessWidget {
             ],
           ),
         ),
-        if (config.lGestureEnabled)
-          LGesturePad(
-            title: 'Draw "L" for instant SMS SOS',
-            subtitle: state.contacts.isEmpty
-                ? 'Save at least one trusted contact below first'
-                : 'Sends location + SMS to ${state.contacts.length} saved contact(s)',
-            onRecognized: () async {
-              final result = await state.triggerLocalSos('In-app L-gesture');
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(result.statusSummary)),
-              );
-            },
-          ),
         if (state.sosDispatchLoading) ...[
           const LinearProgressIndicator(),
           const SizedBox(height: 8),
@@ -264,7 +253,7 @@ class SosScreen extends StatelessWidget {
             icon: Icons.warning_amber_rounded,
           ),
           AppButton(
-            label: 'Grant lock-screen & SMS permissions',
+            label: state.tr('Grant lock-screen & SMS permissions'),
             onPressed: () => _guidePermissionsAndStart(
               context,
               startProtection: false,
@@ -273,8 +262,8 @@ class SosScreen extends StatelessWidget {
         ],
         AppButton(
           label: active
-              ? 'Stop background protection'
-              : 'Start background protection',
+              ? state.tr('Stop background protection')
+              : state.tr('Start background protection'),
           variant: AppButtonVariant.light,
           onPressed: active
               ? state.toggleSosProtection
@@ -284,19 +273,19 @@ class SosScreen extends StatelessWidget {
                 ),
         ),
         AppButton(
-          label: 'Open lock-screen L-pad',
+          label: state.tr('Open lock-screen L-pad'),
           variant: AppButtonVariant.light,
           onPressed: state.launchLockScreenPad,
         ),
         AppCard(
           icon: Icons.group_outlined,
-          title: 'Trusted contacts',
+          title: state.tr('Trusted contacts'),
           subtitle: '${state.contacts.length} saved locally on this device',
           onTap: () => state.navigate('contacts'),
         ),
         AppCard(
           icon: Icons.sensors_rounded,
-          title: 'Gesture & button triggers',
+          title: state.tr('Gesture & button triggers'),
           subtitle: activeTriggers.isEmpty
               ? 'Tap to configure triggers'
               : activeTriggers.join(' · '),
@@ -304,8 +293,8 @@ class SosScreen extends StatelessWidget {
         ),
         AppCard(
           icon: Icons.sms_outlined,
-          title: 'Offline emergency SMS',
-          subtitle: 'Message preview & dispatch status',
+          title: state.tr('Offline emergency SMS'),
+          subtitle: state.tr('Message preview & dispatch status'),
           onTap: () => state.navigate('offline'),
         ),
         const AppNote(
@@ -626,7 +615,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
           onPressed: widget.state.openSystemEmergencySosSettings,
         ),
         AppButton(
-          label: 'Save & enable protection',
+          label: widget.state.tr('Save & enable protection'),
           onPressed: () async {
             await _save(navigateBack: false);
             if (!widget.state.sosStatus.protectionServiceRunning) {

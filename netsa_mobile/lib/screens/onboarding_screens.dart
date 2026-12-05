@@ -43,9 +43,9 @@ class WelcomeScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        const Text(
-          'ነፃ · FREEDOM',
-          style: TextStyle(
+        Text(
+          state.tr('ነፃ · FREEDOM'),
+          style: const TextStyle(
             color: AppColors.secondary,
             fontSize: 10,
             letterSpacing: 2,
@@ -53,11 +53,19 @@ class WelcomeScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        const Center(child: _ProtectiveFlower()),
+        Center(
+          child: Image.asset(
+            'assets/images/netsa_logo.png',
+            width: 210,
+            height: 210,
+            fit: BoxFit.contain,
+            semanticLabel: 'Netsa logo',
+          ),
+        ),
         const SizedBox(height: 8),
-        const Text(
-          'A SPACE OF YOUR OWN',
-          style: TextStyle(
+        Text(
+          state.tr('A SPACE OF YOUR OWN'),
+          style: const TextStyle(
             color: AppColors.secondary,
             fontSize: 10,
             letterSpacing: 2,
@@ -66,21 +74,21 @@ class WelcomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          'Safety.\nOn your terms.',
+          state.tr('Safety.\nOn your terms.'),
           style: Theme.of(context).textTheme.headlineLarge,
         ),
         const SizedBox(height: 8),
         Text(
-          'Private support. Your language. Your choice.',
+          state.tr('Private support. Your language. Your choice.'),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 14),
         AppButton(
-          label: 'Get started',
+          label: state.tr('Get started'),
           onPressed: () => state.navigate('language'),
         ),
         AppButton(
-          label: 'Explore without an account',
+          label: state.tr('Explore without an account'),
           variant: AppButtonVariant.light,
           onPressed: () => state.navigate('home'),
         ),
@@ -99,72 +107,12 @@ class WelcomeScreen extends StatelessWidget {
           Center(
             child: TextButton(
               onPressed: () => state.navigate('auth'),
-              child: const Text('Sign in or create account'),
+              child: Text(state.tr('Sign in or create account')),
             ),
           ),
       ],
     );
   }
-}
-
-class _ProtectiveFlower extends StatelessWidget {
-  const _ProtectiveFlower();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 250,
-      height: 210,
-      child: CustomPaint(painter: _FlowerPainter()),
-    );
-  }
-}
-
-class _FlowerPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final scale = size.width / 300;
-    canvas.drawCircle(
-      center,
-      104 * scale,
-      Paint()..color = AppColors.lightBurgundy,
-    );
-    final petalPaint = Paint()
-      ..color = AppColors.inputBorder
-      ..style = PaintingStyle.fill;
-    final outline = Paint()
-      ..color = AppColors.secondary
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    for (var index = 0; index < 8; index++) {
-      canvas.save();
-      canvas.translate(center.dx, center.dy);
-      canvas.rotate(index * 3.141592653589793 / 4);
-      final rect = Rect.fromCenter(
-        center: Offset(0, -47 * scale),
-        width: 68 * scale,
-        height: 128 * scale,
-      );
-      canvas.drawOval(rect, petalPaint);
-      canvas.drawOval(rect, outline);
-      canvas.restore();
-    }
-    canvas.drawCircle(center, 35 * scale, Paint()..color = AppColors.burgundy);
-    final check = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 4 * scale
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    final path = Path()
-      ..moveTo(center.dx - 13 * scale, center.dy)
-      ..lineTo(center.dx - 4 * scale, center.dy + 9 * scale)
-      ..lineTo(center.dx + 15 * scale, center.dy - 12 * scale);
-    canvas.drawPath(path, check);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class LanguageScreen extends StatelessWidget {
@@ -191,8 +139,8 @@ class LanguageScreen extends StatelessWidget {
             icon: Icons.language_rounded,
             title: language,
             subtitle: state.language == language
-                ? 'Selected'
-                : 'Select language',
+                ? state.tr('Selected')
+                : state.tr('Select language'),
             trailing: state.language == language
                 ? const Icon(
                     Icons.check_circle,
@@ -202,13 +150,13 @@ class LanguageScreen extends StatelessWidget {
                 : null,
             onTap: () => state.chooseLanguage(language),
           ),
-        const AppNote(
-          'This setting changes AI replies. App menus stay in English for now.',
+        AppNote(
+          state.tr('Your selected language updates both app menus and AI replies.'),
           icon: Icons.info_outline,
         ),
         _EnglishAmharicTranslator(state: state),
         AppButton(
-          label: 'Continue',
+          label: state.tr('Continue'),
           onPressed: () => state.navigate('privacy'),
         ),
       ],
@@ -228,13 +176,31 @@ class _EnglishAmharicTranslator extends StatefulWidget {
 
 class _EnglishAmharicTranslatorState extends State<_EnglishAmharicTranslator> {
   final _text = TextEditingController();
-  String _targetCode = 'am';
+  late String _targetCode;
 
   static const _targets = [
     ('am', 'Amharic'),
     ('om', 'Afaan Oromoo'),
     ('ti', 'Tigrinya'),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _targetCode = _syncTargetCode(widget.state.languageCode);
+  }
+
+  @override
+  void didUpdateWidget(covariant _EnglishAmharicTranslator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final code = widget.state.languageCode;
+    if (const {'am', 'om', 'ti'}.contains(code) && code != _targetCode) {
+      _targetCode = code;
+    }
+  }
+
+  String _syncTargetCode(String code) =>
+      const {'am', 'om', 'ti'}.contains(code) ? code : 'am';
 
   String get _targetLabel =>
       _targets.firstWhere((item) => item.$1 == _targetCode).$2;
@@ -262,8 +228,8 @@ class _EnglishAmharicTranslatorState extends State<_EnglishAmharicTranslator> {
       ),
       AppInput(
         controller: _text,
-        label: 'English text to translate',
-        hint: 'Enter a short sentence',
+        label: widget.state.tr('English text to translate'),
+        hint: widget.state.tr('Enter a short sentence'),
         maxLines: 3,
       ),
       if (widget.state.translationError case final error?)
@@ -275,7 +241,7 @@ class _EnglishAmharicTranslatorState extends State<_EnglishAmharicTranslator> {
         ),
       AppButton(
         label: widget.state.translationLoading
-            ? 'Translating…'
+            ? widget.state.tr('Translating…')
             : 'Translate English to $_targetLabel',
         onPressed: widget.state.translationLoading
             ? null
@@ -309,19 +275,19 @@ class PrivacyScreen extends StatelessWidget {
       children: [
         AppCard(
           icon: Icons.calculate_outlined,
-          title: 'Quick exit',
-          subtitle: 'Switch to an ordinary calculator',
+          title: state.tr('Quick exit'),
+          subtitle: state.tr('Switch to an ordinary calculator'),
           onTap: () => state.navigate('disguise'),
         ),
         AppCard(
           icon: Icons.group_outlined,
-          title: 'Trusted contacts',
-          subtitle: 'Choose your own safety network',
+          title: state.tr('Trusted contacts'),
+          subtitle: state.tr('Choose your own safety network'),
           onTap: () => state.navigate('contacts'),
         ),
         const AppNote('No app guarantees invisibility on a monitored device.'),
         AppButton(
-          label: 'Enter Netsa',
+          label: state.tr('Enter Netsa'),
           onPressed: () => state.navigate('home'),
         ),
       ],
@@ -340,10 +306,13 @@ class HomeScreen extends StatelessWidget {
       state: state,
       header: false,
       children: [
-        _HomeBrand(onQuickExit: () => state.navigate('disguise')),
-        const Text(
-          'YOUR PRIVATE SPACE',
-          style: TextStyle(
+        _HomeBrand(
+          quickExitLabel: state.tr('Quick exit'),
+          onQuickExit: () => state.navigate('disguise'),
+        ),
+        Text(
+          state.tr('YOUR PRIVATE SPACE'),
+          style: const TextStyle(
             color: AppColors.secondary,
             fontSize: 10,
             letterSpacing: 2,
@@ -352,17 +321,17 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Support, on your terms.',
+          state.tr('Support, on your terms.'),
           style: Theme.of(context).textTheme.headlineLarge,
         ),
         const SizedBox(height: 8),
         Text(
-          'Choose what you need. No report or account required.',
+          state.tr('Choose what you need. No report or account required.'),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
-        _HomeHero(onPressed: () => state.navigate('sos')),
+        _HomeHero(state: state, onPressed: () => state.navigate('sos')),
         Text(
-          'What are you experiencing?',
+          state.tr('What are you experiencing?'),
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 10),
@@ -371,61 +340,61 @@ class HomeScreen extends StatelessWidget {
             AppCard(
               tile: true,
               icon: Icons.shield_outlined,
-              title: 'Physical violence',
-              subtitle: 'Safety and protection',
+              title: state.tr('Physical violence'),
+              subtitle: state.tr('Safety and protection'),
               onTap: () => state.navigate('physical'),
             ),
             AppCard(
               tile: true,
               icon: Icons.phonelink_lock_outlined,
-              title: 'Online violence',
-              subtitle: 'Blackmail, harassment & image abuse',
+              title: state.tr('Online violence'),
+              subtitle: state.tr('Blackmail, harassment & image abuse'),
               onTap: () => state.navigate('digital'),
             ),
             AppCard(
               tile: true,
               icon: Icons.healing_outlined,
-              title: 'Sexual violence',
-              subtitle: 'Medical care and recovery',
+              title: state.tr('Sexual violence'),
+              subtitle: state.tr('Medical care and recovery'),
               onTap: () => state.navigate('sexual'),
             ),
             AppCard(
               tile: true,
               icon: Icons.psychology_outlined,
-              title: 'Emotional abuse',
-              subtitle: 'Guidance and counseling',
+              title: state.tr('Emotional abuse'),
+              subtitle: state.tr('Guidance and counseling'),
               onTap: () => state.navigate('emotional'),
             ),
           ],
         ),
         const SizedBox(height: 20),
         Text(
-          'Your private tools',
+          state.tr('Your private tools'),
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 10),
         AppCard(
           icon: Icons.chat_bubble_outline_rounded,
-          title: 'Talk to Netsa AI',
-          subtitle: 'Private text and voice guidance',
+          title: state.tr('Talk to Netsa AI'),
+          subtitle: state.tr('Private text and voice guidance'),
           onTap: () => state.navigate('chat'),
         ),
         AppCard(
           icon: Icons.edit_note_rounded,
-          title: 'Report an incident',
-          subtitle: 'Document privately',
+          title: state.tr('Report an incident'),
+          subtitle: state.tr('Document privately'),
           onTap: () => state.navigate('report'),
         ),
         AppCard(
           icon: Icons.lock_outline_rounded,
-          title: 'Evidence vault',
-          subtitle: 'Manage records',
+          title: state.tr('Evidence vault'),
+          subtitle: state.tr('Manage records'),
           onTap: () => state.navigate('vault'),
         ),
         AppCard(
           icon: Icons.volunteer_activism_outlined,
-          title: 'Find support services',
-          subtitle: 'Medical, legal, shelter and counseling',
+          title: state.tr('Find support services'),
+          subtitle: state.tr('Medical, legal, shelter and counseling'),
           onTap: () => state.navigate('support'),
         ),
       ],
@@ -434,8 +403,12 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _HomeBrand extends StatelessWidget {
-  const _HomeBrand({required this.onQuickExit});
+  const _HomeBrand({
+    required this.quickExitLabel,
+    required this.onQuickExit,
+  });
 
+  final String quickExitLabel;
   final VoidCallback onQuickExit;
 
   @override
@@ -464,7 +437,7 @@ class _HomeBrand extends StatelessWidget {
           ),
           const Spacer(),
           IconButton(
-            tooltip: 'Quick exit',
+            tooltip: quickExitLabel,
             onPressed: onQuickExit,
             style: IconButton.styleFrom(
               backgroundColor: AppColors.lightBurgundy,
@@ -480,8 +453,9 @@ class _HomeBrand extends StatelessWidget {
 }
 
 class _HomeHero extends StatelessWidget {
-  const _HomeHero({required this.onPressed});
+  const _HomeHero({required this.state, required this.onPressed});
 
+  final AppState state;
   final VoidCallback onPressed;
 
   @override
@@ -524,9 +498,9 @@ class _HomeHero extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'IMMEDIATE PROTECTION',
-                    style: TextStyle(
+                  Text(
+                    state.tr('IMMEDIATE PROTECTION'),
+                    style: const TextStyle(
                       color: AppColors.heroTint,
                       fontSize: 10,
                       letterSpacing: 2,
@@ -535,19 +509,19 @@ class _HomeHero extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Need help right now?',
+                    state.tr('Need help right now?'),
                     style: Theme.of(
                       context,
                     ).textTheme.headlineMedium?.copyWith(color: Colors.white),
                   ),
                   const SizedBox(height: 5),
-                  const Text(
-                    'Reach someone you trust.',
-                    style: TextStyle(color: AppColors.heroTint),
+                  Text(
+                    state.tr('Reach someone you trust.'),
+                    style: const TextStyle(color: AppColors.heroTint),
                   ),
                   const SizedBox(height: 14),
                   AppButton(
-                    label: 'Silent SOS →',
+                    label: state.tr('Silent SOS →'),
                     variant: AppButtonVariant.white,
                     onPressed: onPressed,
                   ),

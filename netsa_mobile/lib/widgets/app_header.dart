@@ -9,12 +9,16 @@ class AppHeader extends StatelessWidget {
     required this.onBack,
     required this.onQuickExit,
     this.description,
+    this.backLabel = 'Back',
+    this.quickExitLabel = 'Quick exit to calculator',
     super.key,
   });
 
   final String kicker;
   final String title;
   final String? description;
+  final String backLabel;
+  final String quickExitLabel;
   final VoidCallback onBack;
   final VoidCallback onQuickExit;
 
@@ -27,7 +31,7 @@ class AppHeader extends StatelessWidget {
           children: [
             _RoundButton(
               icon: Icons.arrow_back,
-              label: 'Back',
+              label: backLabel,
               onPressed: onBack,
             ),
             const SizedBox(width: 8),
@@ -47,7 +51,7 @@ class AppHeader extends StatelessWidget {
             const SizedBox(width: 8),
             _RoundButton(
               icon: Icons.exit_to_app_rounded,
-              label: 'Quick exit to calculator',
+              label: quickExitLabel,
               onPressed: onQuickExit,
             ),
           ],

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/localization/app_strings.dart';
 import '../models/ai_results.dart';
 import '../models/auth_session.dart';
 import '../models/chat_message.dart';
@@ -14,25 +15,32 @@ import '../models/support_provider.dart';
 import 'l_gesture_recognizer.dart';
 import 'netsa_api.dart';
 import 'sos_service.dart';
+import 'voice_service.dart';
 
 class AppState extends ChangeNotifier {
-  AppState({NetsaApi? api, SosService? sosService})
+  AppState({NetsaApi? api, SosService? sosService, VoiceService? voiceService})
     : _api = api ?? NetsaApiClient(),
       _ownsApi = api == null,
       _sos = sosService ?? MethodChannelSosService(),
-      _ownsSos = sosService == null {
+      _ownsSos = sosService == null,
+      _voice = voiceService ?? MethodChannelVoiceService(),
+      _ownsVoice = voiceService == null {
     _sosSubscription = _sos.dispatchEvents.listen((event) {
       lastSosDispatch = event;
       sosDispatchLoading = false;
       notifyListeners();
     });
+    _voiceSubscription = _voice.events.listen(_handleVoiceEvent);
   }
 
   final NetsaApi _api;
   final bool _ownsApi;
   final SosService _sos;
   final bool _ownsSos;
+  final VoiceService _voice;
+  final bool _ownsVoice;
   StreamSubscription<SosDispatchResult>? _sosSubscription;
+  StreamSubscription<VoiceBridgeEvent>? _voiceSubscription;
   final VolumePatternDetector _volumeDetector = VolumePatternDetector();
 
   SosConfig sosConfig = const SosConfig();
@@ -126,8 +134,16 @@ class AppState extends ChangeNotifier {
   String? translationError;
   String translationResult = '';
   bool voiceLoading = false;
+  bool voiceListening = false;
+  bool voiceSpeaking = false;
+  double voiceLevel = 0.0;
+  String voiceTranscript = '';
+  String voiceReply = '';
+  String voiceStatusMessage = '';
+  String voiceRecordingMode = '';
   String? voiceError;
   VoiceSynthesisResult? voiceResult;
+  bool _triedRecorderFallback = false;
 
   int _chatRequestVersion = 0;
   int _translationRequestVersion = 0;
@@ -144,6 +160,8 @@ class AppState extends ChangeNotifier {
     'ትግርኛ · Tigrinya' => 'ti',
     _ => 'en',
   };
+
+  String tr(String english) => AppStrings.tr(languageCode, english);
 
   bool get canGoBack =>
       _history.isNotEmpty || (screen != 'home' && screen != 'welcome');
@@ -207,6 +225,10 @@ class AppState extends ChangeNotifier {
     _sosInitialized = true;
     final snapshot = await _sos.loadLocalState();
     var changed = false;
+    if (snapshot.language.isNotEmpty && snapshot.language != language) {
+      language = snapshot.language;
+      changed = true;
+    }
     if (contacts.isEmpty && snapshot.contacts.isNotEmpty) {
       contacts.addAll(snapshot.contacts);
       changed = true;
@@ -337,6 +359,7 @@ class AppState extends ChangeNotifier {
   void chooseLanguage(String value) {
     language = value;
     notifyListeners();
+    _sos.saveLanguage(value);
   }
 
   void setPreference(String key, bool value) {
@@ -731,7 +754,10 @@ class AppState extends ChangeNotifier {
 
   Future<void> ask(String text) => sendMessage(text);
 
-  Future<void> sendMessage(String text) async {
+  Future<void> sendMessage(
+    String text, {
+    bool stayOnCurrentScreen = false,
+  }) async {
     final prompt = text.trim();
     if (prompt.isEmpty || chatLoading) return;
     final requestVersion = ++_chatRequestVersion;
@@ -748,7 +774,9 @@ class AppState extends ChangeNotifier {
     chatError = null;
     chatLoading = true;
     messages.add(ChatMessage(text: prompt, isUser: true));
-    screen = 'chat';
+    if (!stayOnCurrentScreen) {
+      screen = 'chat';
+    }
     notifyListeners();
     try {
       final result = await _api.replyDetailed(
@@ -759,12 +787,18 @@ class AppState extends ChangeNotifier {
       if (requestVersion != _chatRequestVersion) return;
       messages.add(ChatMessage(text: result.response, isUser: false));
       chatProviders = result.providers;
+      if (stayOnCurrentScreen) {
+        voiceReply = result.response;
+        await speakAiResponse(result.response);
+      }
     } on NetsaApiException catch (error) {
       if (requestVersion != _chatRequestVersion) return;
       chatError = error.message;
+      if (stayOnCurrentScreen) voiceError = error.message;
     } catch (_) {
       if (requestVersion != _chatRequestVersion) return;
       chatError = 'The AI could not respond. Please try again.';
+      if (stayOnCurrentScreen) voiceError = chatError;
     } finally {
       if (requestVersion == _chatRequestVersion) {
         chatLoading = false;
@@ -829,28 +863,212 @@ class AppState extends ChangeNotifier {
     targetLanguage: 'am',
   );
 
+  Future<void> toggleVoiceListening() async {
+    if (voiceListening) {
+      await _voice.stopListening();
+      return;
+    }
+    voiceError = null;
+    voiceStatusMessage = '';
+    _triedRecorderFallback = false;
+    await _voice.stopSpeaking();
+
+    var granted = await _voice.hasMicPermission();
+    if (!granted) {
+      granted = await _voice.requestMicPermission();
+    }
+    if (!granted) {
+      voiceError = 'Microphone permission is required for voice input.';
+      notifyListeners();
+      return;
+    }
+
+    final res = await _voice.startListening(language: languageCode);
+    if (res['started'] != true) {
+      voiceError = (res['error'] as String?) ?? 'Could not start voice input.';
+      notifyListeners();
+      return;
+    }
+    voiceListening = true;
+    voiceRecordingMode = (res['mode'] as String?) ?? '';
+    voiceTranscript = '';
+    voiceStatusMessage = voiceRecordingMode == 'recorder'
+        ? 'Recording voice… tap Stop when done'
+        : 'Listening… speak now';
+    notifyListeners();
+  }
+
+  Future<void> cancelVoiceListening() async {
+    await _voice.cancelListening();
+    voiceListening = false;
+    voiceLoading = false;
+    voiceLevel = 0.0;
+    voiceStatusMessage = '';
+    notifyListeners();
+  }
+
+  Future<void> stopVoiceSpeaking() async {
+    await _voice.stopSpeaking();
+    voiceSpeaking = false;
+    notifyListeners();
+  }
+
+  void _handleVoiceEvent(VoiceBridgeEvent event) {
+    switch (event.type) {
+      case 'listening':
+        voiceListening = true;
+        voiceRecordingMode = event.mode;
+        voiceError = null;
+        voiceStatusMessage = event.mode == 'recorder'
+            ? 'Recording voice… tap Stop when done'
+            : 'Listening… speak now';
+        notifyListeners();
+      case 'rms':
+        voiceLevel = (event.db / 10.0).clamp(0.0, 1.0);
+        notifyListeners();
+      case 'partial':
+        voiceTranscript = event.text;
+        notifyListeners();
+      case 'processing':
+        voiceListening = false;
+        voiceLevel = 0.0;
+        voiceStatusMessage = 'Processing speech…';
+        notifyListeners();
+      case 'final':
+        voiceListening = false;
+        voiceLevel = 0.0;
+        voiceTranscript = event.text;
+        voiceStatusMessage = '';
+        notifyListeners();
+        _sendVoiceQuestion(event.text);
+      case 'recorded_file':
+        voiceListening = false;
+        voiceLevel = 0.0;
+        if (event.path.isNotEmpty) {
+          _transcribeAndAsk(event.path);
+        }
+      case 'error':
+        if (event.canFallbackToRecorder && !_triedRecorderFallback) {
+          _triedRecorderFallback = true;
+          _startRecorderFallback();
+          return;
+        }
+        voiceListening = false;
+        voiceLoading = false;
+        voiceLevel = 0.0;
+        voiceStatusMessage = '';
+        voiceError = event.message.isEmpty ? 'Voice input failed.' : event.message;
+        notifyListeners();
+      case 'canceled':
+        voiceListening = false;
+        voiceLoading = false;
+        voiceLevel = 0.0;
+        voiceStatusMessage = '';
+        notifyListeners();
+      case 'tts_start':
+        voiceSpeaking = true;
+        notifyListeners();
+      case 'tts_done':
+        voiceSpeaking = false;
+        notifyListeners();
+      case 'tts_error':
+        voiceSpeaking = false;
+        voiceError = event.message.isEmpty ? 'Could not play voice.' : event.message;
+        notifyListeners();
+    }
+  }
+
+  Future<void> _startRecorderFallback() async {
+    final res = await _voice.startListening(
+      language: languageCode,
+      preferRecorder: true,
+    );
+    if (res['started'] == true) {
+      voiceListening = true;
+      voiceRecordingMode = 'recorder';
+      voiceError = null;
+      voiceStatusMessage = 'Recording voice… tap Stop when done';
+    } else {
+      voiceListening = false;
+      voiceError = (res['error'] as String?) ?? 'Could not record voice.';
+    }
+    notifyListeners();
+  }
+
+  Future<void> _transcribeAndAsk(String filePath) async {
+    voiceLoading = true;
+    voiceError = null;
+    voiceStatusMessage = 'Transcribing voice…';
+    notifyListeners();
+    try {
+      final transcript = await _api.transcribeVoice(
+        filePath: filePath,
+        language: languageCode,
+      );
+      voiceTranscript = transcript;
+      voiceStatusMessage = '';
+      voiceLoading = false;
+      notifyListeners();
+      await _sendVoiceQuestion(transcript);
+    } on NetsaApiException catch (error) {
+      voiceError = error.message;
+      voiceStatusMessage = '';
+      voiceLoading = false;
+      notifyListeners();
+    } catch (_) {
+      voiceError = 'Could not transcribe voice. Please try again.';
+      voiceStatusMessage = '';
+      voiceLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _sendVoiceQuestion(String transcript) async {
+    final clean = transcript.trim();
+    if (clean.isEmpty) return;
+    voiceError = null;
+    voiceStatusMessage = 'Asking AI…';
+    notifyListeners();
+    await sendMessage(clean, stayOnCurrentScreen: true);
+    voiceStatusMessage = '';
+    notifyListeners();
+  }
+
+  Future<void> speakAiResponse(String text) async {
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+    await synthesizeVoicePrompt(clean, lang: languageCode);
+  }
+
   Future<void> synthesizeVoicePrompt(String text, {String? lang}) async {
     final trimmed = text.trim();
-    final effectiveLang =
-        lang ?? (const {'am', 'om', 'ti'}.contains(languageCode) ? languageCode : 'am');
+    final effectiveLang = lang ?? languageCode;
     voiceError = null;
     voiceResult = null;
     if (trimmed.isEmpty) {
-      voiceError = 'Enter text to synthesize.';
+      voiceError = 'Enter text to speak.';
       notifyListeners();
       return;
     }
     voiceLoading = true;
     notifyListeners();
     try {
-      voiceResult = await _api.synthesizeVoice(
-        text: trimmed,
-        language: effectiveLang,
-      );
-    } on NetsaApiException catch (error) {
-      voiceError = error.message;
+      if (const {'am', 'om', 'ti'}.contains(effectiveLang)) {
+        try {
+          final result = await _api.synthesizeVoice(
+            text: trimmed,
+            language: effectiveLang,
+          );
+          voiceResult = result;
+          await _voice.playAudioUrl(result.audioUrl);
+          return;
+        } catch (_) {
+          // Fall back to on-device speech engine when backend voice service fails.
+        }
+      }
+      await _voice.speakText(text: trimmed, language: effectiveLang);
     } catch (_) {
-      voiceError = 'Voice synthesis failed. Please try again.';
+      voiceError = 'Voice playback failed. Please try again.';
     } finally {
       voiceLoading = false;
       notifyListeners();
@@ -1214,6 +1432,13 @@ class AppState extends ChangeNotifier {
     voiceError = null;
     voiceResult = null;
     voiceLoading = false;
+    voiceListening = false;
+    voiceSpeaking = false;
+    voiceLevel = 0.0;
+    voiceTranscript = '';
+    voiceReply = '';
+    voiceStatusMessage = '';
+    voiceRecordingMode = '';
     draft = '';
     category = 'Physical violence';
     threatText = '';
@@ -1244,7 +1469,9 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _sosSubscription?.cancel();
+    _voiceSubscription?.cancel();
     if (_ownsSos) _sos.dispose();
+    if (_ownsVoice) _voice.dispose();
     if (_ownsApi) _api.close();
     super.dispose();
   }
