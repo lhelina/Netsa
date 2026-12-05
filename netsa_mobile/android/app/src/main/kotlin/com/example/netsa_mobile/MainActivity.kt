@@ -61,12 +61,21 @@ class MainActivity : FlutterActivity() {
                     "saveConfig" -> {
                         val args = call.arguments as? Map<*, *>
                         if (args != null) {
-                            SosStorage.saveConfig(this, SosNativeConfig.fromMap(args))
+                            val nextConfig = SosNativeConfig.fromMap(args)
+                            SosStorage.saveConfig(this, nextConfig)
+                            if (nextConfig.protectionActive && !SosProtectionService.isRunning) {
+                                runCatching { SosProtectionService.start(this) }
+                            } else {
+                                SosProtectionService.refreshOverlay(this)
+                            }
                         }
                         result.success(null)
                     }
 
-                    "getStatus" -> result.success(buildStatusMap())
+                    "getStatus" -> {
+                        SosProtectionService.refreshOverlay(this)
+                        result.success(buildStatusMap())
+                    }
 
                     "requestPermissions" -> {
                         val missing = buildMissingPermissions()
@@ -192,6 +201,16 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val config = SosStorage.loadConfig(this)
+        if (config.protectionActive && !SosProtectionService.isRunning) {
+            runCatching { SosProtectionService.start(this) }
+        } else {
+            SosProtectionService.refreshOverlay(this)
+        }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

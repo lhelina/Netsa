@@ -4,7 +4,7 @@ import android.os.SystemClock
 
 object SosHardwareDetector {
     private const val VOLUME_WINDOW_MS = 3500L
-    private const val POWER_WINDOW_MS = 4500L
+    private const val POWER_WINDOW_MS = 9000L
     private const val TRIGGER_COOLDOWN_MS = 4000L
 
     private val volumeEvents = mutableListOf<Pair<String, Long>>()

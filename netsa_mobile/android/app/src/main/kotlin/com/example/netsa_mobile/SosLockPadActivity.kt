@@ -1,6 +1,8 @@
 package com.example.netsa_mobile
 
 import android.app.Activity
+import android.app.ActivityOptions
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
@@ -22,14 +24,28 @@ import android.widget.TextView
 class SosLockPadActivity : Activity() {
     companion object {
         fun launch(context: Context) {
-            val intent = Intent(context.applicationContext, SosLockPadActivity::class.java).apply {
+            val appContext = context.applicationContext
+            val intent = Intent(appContext, SosLockPadActivity::class.java).apply {
                 addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_SINGLE_TOP or
                         Intent.FLAG_ACTIVITY_NO_ANIMATION,
                 )
             }
-            context.applicationContext.startActivity(intent)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                val pi = PendingIntent.getActivity(appContext, 202, intent, flags)
+                val opts = ActivityOptions.makeBasic()
+                    .setPendingIntentBackgroundActivityStartMode(
+                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+                    )
+                val sent = runCatching {
+                    pi.send(appContext, 0, null, null, null, null, opts.toBundle())
+                    true
+                }.getOrDefault(false)
+                if (sent) return
+            }
+            appContext.startActivity(intent)
         }
     }
 
@@ -73,6 +89,9 @@ class SosLockPadActivity : Activity() {
                         }, 1100L)
                     }
                 }
+            } else {
+                statusLabel.text = "Not recognized — draw straight down, then right"
+                statusLabel.setTextColor(Color.parseColor("#F2B8C6"))
             }
         }
         root.addView(
@@ -128,6 +147,13 @@ private class LockGestureCanvasView(
 ) : View(context) {
     private val points = mutableListOf<PointF>()
     private val path = Path()
+    private val guidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#24FFFFFF")
+        style = Paint.Style.STROKE
+        strokeWidth = 6f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#88CA5689")
         style = Paint.Style.STROKE
@@ -138,6 +164,16 @@ private class LockGestureCanvasView(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w > 0f && h > 0f) {
+            val guide = Path().apply {
+                moveTo(w * 0.34f, h * 0.30f)
+                lineTo(w * 0.34f, h * 0.68f)
+                lineTo(w * 0.68f, h * 0.68f)
+            }
+            canvas.drawPath(guide, guidePaint)
+        }
         canvas.drawPath(path, paint)
     }
 

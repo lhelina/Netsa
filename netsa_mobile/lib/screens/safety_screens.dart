@@ -118,15 +118,16 @@ class SosScreen extends StatelessWidget {
     }
     if (!context.mounted) return;
     if (status.supported &&
-        state.sosConfig.lockScreenPadEnabled &&
+        (state.sosConfig.lGestureEnabled ||
+            state.sosConfig.lockScreenPadEnabled) &&
         !status.overlayGranted) {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Allow lock-screen gesture pad'),
+          title: const Text('Allow L-gesture outside app'),
           content: const Text(
-            'To draw "L" while your phone is locked without unlocking it, '
-            'allow "Display over other apps" for Netsa.',
+            'To draw "L" outside Netsa (via the floating edge button over other apps) '
+            'and on your lock screen, allow "Display over other apps" for Netsa.',
           ),
           actions: [
             TextButton(
@@ -153,7 +154,8 @@ class SosScreen extends StatelessWidget {
     final status = state.sosStatus;
     final needsSetup = status.supported &&
         (!status.hasAutoSmsPermissions ||
-            (config.lockScreenPadEnabled && !status.overlayGranted));
+            ((config.lGestureEnabled || config.lockScreenPadEnabled) &&
+                !status.overlayGranted));
     final activeTriggers = [
       if (config.lGestureEnabled) 'Draw L',
       if (config.volumePatternEnabled) config.volumePattern,
@@ -258,7 +260,7 @@ class SosScreen extends StatelessWidget {
             'Permissions needed for automatic lock-screen SOS:\n'
             '• Location: ${status.locationGranted ? "Granted" : "Required"}\n'
             '• Automatic SMS: ${status.smsGranted ? "Granted" : "Required"}\n'
-            '• Lock-screen L-pad (Overlay): ${status.overlayGranted ? "Enabled" : "Required to draw L while locked"}',
+            '• External & lock-screen L-pad (Overlay): ${status.overlayGranted ? "Enabled" : "Required to draw L outside Netsa"}',
             icon: Icons.warning_amber_rounded,
           ),
           AppButton(
@@ -564,7 +566,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
           '• Location: ${status.locationGranted ? "Granted" : "Needed"}\n'
           '• Background Location (all the time): ${status.backgroundLocationGranted ? "Granted" : "Recommended"}\n'
           '• Direct SMS: ${status.smsGranted ? "Granted" : "Needed (falls back to SMS app)"}\n'
-          '• Lock-screen auto-pad (Overlay): ${status.overlayGranted ? "Enabled" : "Needed to draw L without unlocking"}\n'
+          '• External & lock-screen L-pad (Overlay): ${status.overlayGranted ? "Enabled" : "Needed to draw L outside Netsa"}\n'
           '• Background Volume keys (Accessibility): ${status.accessibilityEnabled ? "Enabled" : "Optional"}',
           icon: Icons.verified_user_outlined,
         ),
@@ -575,15 +577,15 @@ class _ActivationScreenState extends State<ActivationScreen> {
             final updated = await widget.state.requestSosPermissions();
             if (!context.mounted) return;
             if (updated.supported &&
-                _lockScreenPad &&
+                (_lGesture || _lockScreenPad) &&
                 !updated.overlayGranted) {
               await showDialog<void>(
                 context: context,
                 builder: (dialogContext) => AlertDialog(
-                  title: const Text('Allow lock-screen gesture pad'),
+                  title: const Text('Allow L-gesture outside app'),
                   content: const Text(
-                    'To draw "L" while the phone is locked without unlocking, '
-                    'enable "Display over other apps" for Netsa.',
+                    'To draw "L" outside Netsa (floating edge button over any app) '
+                    'and on the lock screen, enable "Display over other apps" for Netsa.',
                   ),
                   actions: [
                     TextButton(
@@ -609,7 +611,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
           onPressed: widget.state.requestBackgroundLocationPermission,
         ),
         AppButton(
-          label: 'Enable lock-screen overlay',
+          label: 'Enable outside-app & lock-screen overlay',
           variant: AppButtonVariant.light,
           onPressed: widget.state.openOverlaySettings,
         ),
@@ -635,8 +637,9 @@ class _ActivationScreenState extends State<ActivationScreen> {
           },
         ),
         const AppNote(
-          'Android hardware note: Stock Android powers off the touchscreen digitizer while the screen is completely black. '
-          'Power-button rapid presses (5-press) work even with the screen off; drawing "L" works on the lock-screen pad as soon as the screen wakes, inside the Calculator disguise, and in the app.',
+          'Screen-off vs screen-on hardware note: Stock Android powers down the touchscreen while the phone is asleep (screen off), so no third-party app can read an "L" drawing on a black sleeping screen. '
+          'When the phone is asleep, use the Power button rapid-press trigger (5 presses ~0.7–1s apart within 9 seconds; disable Samsung 2x-power Camera shortcut if it intercepts presses) or Android\'s built-in 5-press Emergency SOS with Direct SMS + Location granted. '
+          'When awake, draw "L" via the discreet floating edge tab over any app, the "Netsa L-Pad" Quick Settings tile, or inside the app/Calculator disguise (and enable "Auto-open L pad when screen wakes" above only if you want it on wake).',
           icon: Icons.info_outline,
         ),
       ],

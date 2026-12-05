@@ -5,7 +5,7 @@ import 'demo_contact.dart';
 class SosConfig {
   const SosConfig({
     this.lGestureEnabled = true,
-    this.lockScreenPadEnabled = true,
+    this.lockScreenPadEnabled = false,
     this.volumePatternEnabled = true,
     this.volumePattern = 'Down ×3',
     this.powerPatternEnabled = true,
@@ -17,7 +17,7 @@ class SosConfig {
 
   factory SosConfig.fromJson(Map<String, dynamic> json) => SosConfig(
     lGestureEnabled: (json['lGestureEnabled'] as bool?) ?? true,
-    lockScreenPadEnabled: (json['lockScreenPadEnabled'] as bool?) ?? true,
+    lockScreenPadEnabled: (json['lockScreenPadEnabled'] as bool?) ?? false,
     volumePatternEnabled: (json['volumePatternEnabled'] as bool?) ?? true,
     volumePattern: (json['volumePattern'] as String?) ?? 'Down ×3',
     powerPatternEnabled: (json['powerPatternEnabled'] as bool?) ?? true,

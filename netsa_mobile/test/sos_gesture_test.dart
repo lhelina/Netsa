@@ -135,7 +135,7 @@ void main() {
     final state = AppState(sosService: sos);
 
     expect(state.sosConfig.lGestureEnabled, isTrue);
-    expect(state.sosConfig.lockScreenPadEnabled, isTrue);
+    expect(state.sosConfig.lockScreenPadEnabled, isFalse);
     expect(state.sosConfig.includeLocation, isTrue);
 
     expect(state.addContact('Selam', '+251911223344'), isTrue);
@@ -171,7 +171,7 @@ void main() {
     await tester.tap(grantButton);
     await tester.pumpAndSettle();
 
-    expect(find.text('Allow lock-screen gesture pad'), findsOneWidget);
+    expect(find.text('Allow L-gesture outside app'), findsOneWidget);
     expect(find.text('Open setting'), findsOneWidget);
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
