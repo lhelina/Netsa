@@ -14,7 +14,7 @@ data class EmergencyContact(
 
 data class SosNativeConfig(
     val lGestureEnabled: Boolean = true,
-    val lockScreenPadEnabled: Boolean = true,
+    val lockScreenPadEnabled: Boolean = false,
     val volumePatternEnabled: Boolean = true,
     val volumePattern: String = "Down ×3",
     val powerPatternEnabled: Boolean = true,
@@ -50,7 +50,7 @@ data class SosNativeConfig(
     companion object {
         fun fromJson(obj: JSONObject): SosNativeConfig = SosNativeConfig(
             lGestureEnabled = obj.optBoolean("lGestureEnabled", true),
-            lockScreenPadEnabled = obj.optBoolean("lockScreenPadEnabled", true),
+            lockScreenPadEnabled = obj.optBoolean("lockScreenPadEnabled", false),
             volumePatternEnabled = obj.optBoolean("volumePatternEnabled", true),
             volumePattern = obj.optString("volumePattern", "Down ×3"),
             powerPatternEnabled = obj.optBoolean("powerPatternEnabled", true),
@@ -65,7 +65,7 @@ data class SosNativeConfig(
 
         fun fromMap(map: Map<*, *>): SosNativeConfig = SosNativeConfig(
             lGestureEnabled = (map["lGestureEnabled"] as? Boolean) ?: true,
-            lockScreenPadEnabled = (map["lockScreenPadEnabled"] as? Boolean) ?: true,
+            lockScreenPadEnabled = (map["lockScreenPadEnabled"] as? Boolean) ?: false,
             volumePatternEnabled = (map["volumePatternEnabled"] as? Boolean) ?: true,
             volumePattern = (map["volumePattern"] as? String) ?: "Down ×3",
             powerPatternEnabled = (map["powerPatternEnabled"] as? Boolean) ?: true,

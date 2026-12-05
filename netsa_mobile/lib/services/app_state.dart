@@ -221,6 +221,14 @@ class AppState extends ChangeNotifier {
       if (snapshot.lastDispatch != null) {
         lastSosDispatch = snapshot.lastDispatch;
       }
+      if (sosConfig.protectionActive && !snapshot.status.protectionServiceRunning) {
+        final started = await _sos.startProtectionService();
+        if (started) {
+          await Future<void>.delayed(const Duration(milliseconds: 120));
+          sosStatus = await _sos.getStatus();
+          sessionActive = sosStatus.protectionServiceRunning || sosConfig.protectionActive;
+        }
+      }
       changed = true;
     }
     if (changed) notifyListeners();
@@ -270,9 +278,10 @@ class AppState extends ChangeNotifier {
     if (enabling) {
       await requestSosPermissions();
       final started = await _sos.startProtectionService();
-      sosConfig = sosConfig.copyWith(protectionActive: started || true);
+      sosConfig = sosConfig.copyWith(protectionActive: started);
       sessionActive = sosConfig.protectionActive;
       await _sos.saveConfig(sosConfig);
+      await Future<void>.delayed(const Duration(milliseconds: 120));
       await refreshSosStatus();
       notifyListeners();
       return started;

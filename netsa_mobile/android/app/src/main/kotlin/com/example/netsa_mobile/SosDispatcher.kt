@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -52,6 +53,36 @@ object SosDispatcher {
     }
 
     fun triggerBlocking(
+        appContext: Context,
+        uiContext: Context? = null,
+        triggerSource: String,
+        contactsOverride: List<EmergencyContact>? = null,
+        configOverride: SosNativeConfig? = null,
+    ): Map<String, Any?> {
+        val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val wakeLock = powerManager?.newWakeLock(
+            PowerManager.PARTIAL_WAKE_LOCK,
+            "netsa:sos_dispatch",
+        )
+        runCatching { wakeLock?.acquire(15_000L) }
+        return try {
+            triggerBlockingInternal(
+                appContext = appContext,
+                uiContext = uiContext,
+                triggerSource = triggerSource,
+                contactsOverride = contactsOverride,
+                configOverride = configOverride,
+            )
+        } finally {
+            runCatching {
+                if (wakeLock?.isHeld == true) {
+                    wakeLock.release()
+                }
+            }
+        }
+    }
+
+    private fun triggerBlockingInternal(
         appContext: Context,
         uiContext: Context? = null,
         triggerSource: String,

@@ -1,5 +1,6 @@
 package com.example.netsa_mobile
 
+import android.Manifest
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -10,12 +11,16 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 
 class SosProtectionService : Service() {
     companion object {
@@ -24,6 +29,7 @@ class SosProtectionService : Service() {
         private const val ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
         private const val EXTRA_VOLUME_NEW = "android.media.EXTRA_VOLUME_STREAM_VALUE"
         private const val EXTRA_VOLUME_PREV = "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE"
+        private const val ACTION_REFRESH_OVERLAY = "com.example.netsa_mobile.ACTION_REFRESH_OVERLAY"
 
         @Volatile
         var isRunning: Boolean = false
@@ -38,7 +44,13 @@ class SosProtectionService : Service() {
             }
         }
 
+        fun refreshOverlay(context: Context) {
+            if (!isRunning) return
+            SosOverlayManager.sync(context)
+        }
+
         fun stop(context: Context) {
+            SosOverlayManager.hideAll(context)
             context.applicationContext.stopService(
                 Intent(context.applicationContext, SosProtectionService::class.java),
             )
@@ -47,6 +59,8 @@ class SosProtectionService : Service() {
 
     private var lastPadLaunchAt = 0L
     private var padShownForCurrentWake = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var pendingPadLaunch: Runnable? = null
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -54,6 +68,9 @@ class SosProtectionService : Service() {
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> {
                     padShownForCurrentWake = false
+                    pendingPadLaunch?.let { mainHandler.removeCallbacks(it) }
+                    pendingPadLaunch = null
+                    SosOverlayManager.hidePad(context)
                     if (config.powerPatternEnabled &&
                         SosHardwareDetector.recordPowerToggle(config.powerPressCount)
                     ) {
@@ -64,10 +81,18 @@ class SosProtectionService : Service() {
                     }
                 }
 
+                Intent.ACTION_USER_PRESENT -> {
+                    pendingPadLaunch?.let { mainHandler.removeCallbacks(it) }
+                    pendingPadLaunch = null
+                    SosOverlayManager.sync(context)
+                }
+
                 Intent.ACTION_SCREEN_ON -> {
                     if (config.powerPatternEnabled &&
                         SosHardwareDetector.recordPowerToggle(config.powerPressCount)
                     ) {
+                        pendingPadLaunch?.let { mainHandler.removeCallbacks(it) }
+                        pendingPadLaunch = null
                         SosDispatcher.triggerAsync(
                             context = context,
                             triggerSource = "Power button ${config.powerPressCount}-press",
@@ -84,10 +109,23 @@ class SosProtectionService : Service() {
                     ) {
                         val now = SystemClock.elapsedRealtime()
                         if (now - lastPadLaunchAt > 2500L) {
-                            lastPadLaunchAt = now
-                            padShownForCurrentWake = true
-                            SosLockPadActivity.launch(context)
+                            pendingPadLaunch?.let { mainHandler.removeCallbacks(it) }
+                            val task = Runnable {
+                                pendingPadLaunch = null
+                                val latestKm =
+                                    context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+                                if (latestKm?.isKeyguardLocked == true) {
+                                    lastPadLaunchAt = SystemClock.elapsedRealtime()
+                                    padShownForCurrentWake = true
+                                    SosLockPadActivity.launch(context)
+                                }
+                            }
+                            pendingPadLaunch = task
+                            // Delay slightly so rapid power-button presses are not interrupted on press 1.
+                            mainHandler.postDelayed(task, 650L)
                         }
+                    } else if (!isLocked) {
+                        SosOverlayManager.sync(context)
                     }
                 }
 
@@ -113,19 +151,37 @@ class SosProtectionService : Service() {
         isRunning = true
         ensureChannel()
         val notification = buildNotification()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
-            )
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        val hasLocation =
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> {
+                val fgsType = if (hasLocation) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION or
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                } else {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                }
+                startForeground(NOTIFICATION_ID, notification, fgsType)
+            }
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && hasLocation -> {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+                )
+            }
+            else -> {
+                startForeground(NOTIFICATION_ID, notification)
+            }
         }
 
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
             addAction(ACTION_VOLUME_CHANGED)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -134,14 +190,19 @@ class SosProtectionService : Service() {
             @Suppress("DEPRECATION")
             registerReceiver(receiver, filter)
         }
+        SosOverlayManager.sync(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        SosOverlayManager.sync(this)
         return START_STICKY
     }
 
     override fun onDestroy() {
         isRunning = false
+        pendingPadLaunch?.let { mainHandler.removeCallbacks(it) }
+        pendingPadLaunch = null
+        SosOverlayManager.hideAll(this)
         runCatching { unregisterReceiver(receiver) }
         super.onDestroy()
     }
