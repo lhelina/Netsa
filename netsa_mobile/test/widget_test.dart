@@ -12,6 +12,7 @@ import 'package:netsa_mobile/models/support_provider.dart';
 import 'package:netsa_mobile/screens/app_shell.dart';
 import 'package:netsa_mobile/services/app_state.dart';
 import 'package:netsa_mobile/services/netsa_api.dart';
+import 'package:netsa_mobile/services/voice_service.dart';
 import 'package:netsa_mobile/widgets/app_card.dart';
 
 Widget _appWithState(AppState state) =>
@@ -111,6 +112,12 @@ class _FakeNetsaApi implements NetsaApi {
     format: 'mp3_44100',
     voiceId: 'voice-1',
   );
+
+  @override
+  Future<String> transcribeVoice({
+    required String filePath,
+    required String language,
+  }) async => 'Transcribed help question';
 
   @override
   Future<AuthSession> register({
@@ -306,6 +313,67 @@ class _PendingNetsaApi extends _FakeNetsaApi {
   }) => replyCompleter.future;
 }
 
+class _FakeVoiceService implements VoiceService {
+  final _controller = StreamController<VoiceBridgeEvent>.broadcast();
+  final List<String> spokenTexts = [];
+  bool micGranted = true;
+  bool listening = false;
+
+  @override
+  Stream<VoiceBridgeEvent> get events => _controller.stream;
+
+  @override
+  Future<bool> hasMicPermission() async => micGranted;
+
+  @override
+  Future<bool> requestMicPermission() async => micGranted;
+
+  @override
+  Future<Map<String, dynamic>> startListening({
+    required String language,
+    bool preferRecorder = false,
+  }) async {
+    listening = true;
+    _controller.add(const VoiceBridgeEvent(type: 'listening', mode: 'speech_recognizer'));
+    return {'started': true, 'mode': 'speech_recognizer'};
+  }
+
+  @override
+  Future<Map<String, dynamic>> stopListening() async {
+    listening = false;
+    _controller.add(
+      const VoiceBridgeEvent(type: 'final', text: 'Where can I get safe shelter?'),
+    );
+    return {'stopped': true, 'mode': 'speech_recognizer'};
+  }
+
+  @override
+  Future<void> cancelListening() async {
+    listening = false;
+    _controller.add(const VoiceBridgeEvent(type: 'canceled'));
+  }
+
+  @override
+  Future<void> speakText({required String text, required String language}) async {
+    spokenTexts.add(text);
+    _controller.add(const VoiceBridgeEvent(type: 'tts_start'));
+    _controller.add(const VoiceBridgeEvent(type: 'tts_done'));
+  }
+
+  @override
+  Future<void> playAudioUrl(String url) async {}
+
+  @override
+  Future<void> stopSpeaking() async {
+    _controller.add(const VoiceBridgeEvent(type: 'tts_done'));
+  }
+
+  @override
+  void dispose() {
+    _controller.close();
+  }
+}
+
 void main() {
   test(
     'clearing a pending chat prevents a late response from reappearing',
@@ -487,26 +555,27 @@ void main() {
   });
 
   testWidgets(
-    'Amharic selection drives AI and English-to-Amharic translation',
+    'Amharic, Afaan Oromoo, and Tigrinya selection localize UI and drive AI',
     (tester) async {
       final api = _FakeNetsaApi();
       final state = AppState(api: api);
       state.chooseLanguage('አማርኛ · Amharic');
       state.navigate('chat');
       await tester.pumpWidget(_appWithState(state));
+      expect(find.text('እንዴት ልንረዳዎት እንችላለን?'), findsOneWidget);
       await tester.enterText(
-        find.widgetWithText(TextField, 'Message'),
+        find.widgetWithText(TextField, 'መልእክት'),
         'I need help.',
       );
-      await tester.ensureVisible(find.text('Send message'));
-      await tester.tap(find.text('Send message'));
+      await tester.ensureVisible(find.text('መልእክት ላክ'));
+      await tester.tap(find.text('መልእክት ላክ'));
       await tester.pumpAndSettle();
       expect(api.requestedLanguage, 'am');
 
       state.navigate('language');
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(TextField, 'English text to translate'),
+        find.widgetWithText(TextField, 'የሚተረጎም የእንግሊዝኛ ጽሑፍ'),
         'Hello, I need help.',
       );
       await tester.ensureVisible(find.text('Translate English to Amharic'));
@@ -516,6 +585,14 @@ void main() {
         find.textContaining('Amharic translation of: Hello, I need help.'),
         findsOneWidget,
       );
+
+      state.chooseLanguage('Afaan Oromoo');
+      await tester.pumpAndSettle();
+      expect(find.text('Afaan kee filadhu'), findsOneWidget);
+
+      state.chooseLanguage('ትግርኛ · Tigrinya');
+      await tester.pumpAndSettle();
+      expect(find.text('ቋንቋኻ ምረጽ'), findsOneWidget);
     },
   );
 
@@ -705,6 +782,36 @@ void main() {
 
       expect(state.isAuthenticated, isTrue);
       expect(state.screen, 'home');
+    },
+  );
+
+  testWidgets(
+    'voice assistant supports live voice input without simulated voice button',
+    (tester) async {
+      final api = _FakeNetsaApi();
+      final voice = _FakeVoiceService();
+      final state = AppState(api: api, voiceService: voice);
+      state.navigate('voice');
+
+      await tester.pumpWidget(_appWithState(state));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Simulate voice input'), findsNothing);
+      expect(find.text('Tap to speak'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Tap to speak'));
+      await tester.tap(find.text('Tap to speak'));
+      await tester.pumpAndSettle();
+      expect(find.text('Stop & send'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Stop & send'));
+      await tester.tap(find.text('Stop & send'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Where can I get safe shelter?'), findsOneWidget);
+      expect(find.textContaining('Live demo response in en'), findsOneWidget);
+      expect(voice.spokenTexts, isNotEmpty);
+      expect(state.screen, 'voice');
     },
   );
 }

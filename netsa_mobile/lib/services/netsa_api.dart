@@ -44,6 +44,11 @@ abstract interface class NetsaApi {
     required String language,
   });
 
+  Future<String> transcribeVoice({
+    required String filePath,
+    required String language,
+  });
+
   Future<AuthSession> register({
     String? email,
     String? phoneNumber,
@@ -274,6 +279,55 @@ class NetsaApiClient implements NetsaApi {
       );
     }
     return VoiceSynthesisResult.fromJson(response);
+  }
+
+  @override
+  Future<String> transcribeVoice({
+    required String filePath,
+    required String language,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/api/ai/voice/transcribe');
+    final request = http.MultipartRequest('POST', uri)
+      ..fields['language'] = language
+      ..files.add(await http.MultipartFile.fromPath('audio', filePath));
+
+    late final http.Response response;
+    try {
+      final streamed = await _client.send(request).timeout(
+        const Duration(seconds: 65),
+      );
+      response = await http.Response.fromStream(streamed);
+    } on TimeoutException {
+      throw const NetsaApiException(
+        'Voice transcription timed out. Please try again.',
+      );
+    } on http.ClientException {
+      throw const NetsaApiException(
+        'Could not reach the voice transcription service.',
+      );
+    }
+
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } on FormatException {
+      throw const NetsaApiException(
+        'The voice service returned an invalid response.',
+      );
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw NetsaApiException(
+        _extractErrorMessage(decoded, response.statusCode),
+        statusCode: response.statusCode,
+      );
+    }
+
+    if (decoded is Map<String, dynamic>) {
+      final text = (decoded['transcript'] ?? decoded['text'] ?? '').toString().trim();
+      if (text.isNotEmpty) return text;
+    }
+    throw const NetsaApiException('Speech service returned an empty transcript.');
   }
 
   @override

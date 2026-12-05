@@ -20,10 +20,15 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val METHOD_CHANNEL = "com.example.netsa_mobile/sos"
         private const val EVENT_CHANNEL = "com.example.netsa_mobile/sos_events"
+        private const val VOICE_METHOD_CHANNEL = "com.example.netsa_mobile/voice"
+        private const val VOICE_EVENT_CHANNEL = "com.example.netsa_mobile/voice_events"
         private const val PERMISSION_REQUEST_CODE = 4401
+        private const val MIC_PERMISSION_REQUEST_CODE = 4402
     }
 
     private var pendingPermissionResult: MethodChannel.Result? = null
+    private var pendingMicPermissionResult: MethodChannel.Result? = null
+    private var voiceBridge: VoiceAssistantBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -39,6 +44,77 @@ class MainActivity : FlutterActivity() {
                 }
             })
 
+        val bridge = voiceBridge ?: VoiceAssistantBridge(this).also { voiceBridge = it }
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, VOICE_EVENT_CHANNEL)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    bridge.eventSink = events
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    bridge.eventSink = null
+                }
+            })
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, VOICE_METHOD_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "hasMicPermission" -> result.success(bridge.hasMicPermission())
+
+                    "requestMicPermission" -> {
+                        if (bridge.hasMicPermission()) {
+                            result.success(true)
+                        } else {
+                            pendingMicPermissionResult?.success(false)
+                            pendingMicPermissionResult = result
+                            ActivityCompat.requestPermissions(
+                                this,
+                                arrayOf(Manifest.permission.RECORD_AUDIO),
+                                MIC_PERMISSION_REQUEST_CODE,
+                            )
+                        }
+                    }
+
+                    "startListening" -> {
+                        val language = call.argument<String>("language") ?: "en"
+                        val preferRecorder = call.argument<Boolean>("preferRecorder") ?: false
+                        result.success(bridge.startListening(language, preferRecorder))
+                    }
+
+                    "stopListening" -> result.success(bridge.stopListening())
+
+                    "cancelListening" -> {
+                        bridge.cancelListening()
+                        result.success(true)
+                    }
+
+                    "speakText" -> {
+                        val text = call.argument<String>("text") ?: ""
+                        val language = call.argument<String>("language") ?: "en"
+                        bridge.speakText(text, language)
+                        result.success(true)
+                    }
+
+                    "playAudioUrl" -> {
+                        val url = call.argument<String>("url") ?: ""
+                        if (url.isEmpty()) {
+                            result.success(false)
+                        } else {
+                            bridge.playAudioUrl(url)
+                            result.success(true)
+                        }
+                    }
+
+                    "stopSpeaking" -> {
+                        bridge.stopSpeaking()
+                        result.success(true)
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHOD_CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -48,8 +124,15 @@ class MainActivity : FlutterActivity() {
                             "config" to SosStorage.loadConfig(this).toMap(),
                             "status" to buildStatusMap(),
                             "lastDispatch" to SosStorage.loadLastDispatch(this),
+                            "language" to SosStorage.loadLanguage(this),
                         )
                         result.success(payload)
+                    }
+
+                    "saveLanguage" -> {
+                        val lang = call.argument<String>("language") ?: "English"
+                        SosStorage.saveLanguage(this, lang)
+                        result.success(null)
                     }
 
                     "saveContacts" -> {
@@ -244,7 +327,18 @@ class MainActivity : FlutterActivity() {
         if (requestCode == PERMISSION_REQUEST_CODE) {
             pendingPermissionResult?.success(buildStatusMap())
             pendingPermissionResult = null
+        } else if (requestCode == MIC_PERMISSION_REQUEST_CODE) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+            pendingMicPermissionResult?.success(granted)
+            pendingMicPermissionResult = null
         }
+    }
+
+    override fun onDestroy() {
+        voiceBridge?.dispose()
+        voiceBridge = null
+        super.onDestroy()
     }
 
     private fun buildMissingPermissions(): List<String> = buildList {

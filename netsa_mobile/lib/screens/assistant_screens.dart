@@ -34,10 +34,10 @@ class _ChatScreenState extends State<ChatScreen> {
     kicker: 'AI navigator',
     title: 'How can we support you?',
     children: [
-      const _ChatBubble(
-        text:
-            'Welcome. Share as much or as little as you choose. '
-            'What would help today?',
+      _ChatBubble(
+        text: widget.state.tr(
+          'Welcome. Share as much or as little as you choose. What would help today?',
+        ),
         mine: false,
       ),
       for (final message in widget.state.messages)
@@ -45,7 +45,7 @@ class _ChatScreenState extends State<ChatScreen> {
       if (widget.state.chatProviders.isNotEmpty) ...[
         const SizedBox(height: 6),
         Text(
-          'Verified matching providers',
+          widget.state.tr('Verified matching providers'),
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 8),
@@ -76,18 +76,18 @@ class _ChatScreenState extends State<ChatScreen> {
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
-              label: Text(prompt),
+              label: Text(widget.state.tr(prompt)),
               onPressed: widget.state.chatLoading
                   ? null
-                  : () => widget.state.sendMessage(prompt),
+                  : () => widget.state.sendMessage(widget.state.tr(prompt)),
             ),
         ],
       ),
       const SizedBox(height: 12),
       AppInput(
         controller: _message,
-        label: 'Message',
-        hint: 'Avoid names or identifying details',
+        label: widget.state.tr('Message'),
+        hint: widget.state.tr('Avoid names or identifying details'),
         maxLines: 3,
       ),
       if (widget.state.chatError case final error?)
@@ -97,7 +97,9 @@ class _ChatScreenState extends State<ChatScreen> {
         const SizedBox(height: 8),
       ],
       AppButton(
-        label: widget.state.chatLoading ? 'Waiting for AI…' : 'Send message',
+        label: widget.state.chatLoading
+            ? widget.state.tr('Waiting for AI…')
+            : widget.state.tr('Send message'),
         onPressed: () {
           if (!widget.state.chatLoading && _message.text.trim().isNotEmpty) {
             widget.state.sendMessage(_message.text);
@@ -107,12 +109,12 @@ class _ChatScreenState extends State<ChatScreen> {
         },
       ),
       AppButton(
-        label: 'Voice conversation',
+        label: widget.state.tr('Voice conversation'),
         variant: AppButtonVariant.light,
         onPressed: () => widget.state.navigate('voice'),
       ),
       AppButton(
-        label: 'Clear conversation',
+        label: widget.state.tr('Clear conversation'),
         variant: AppButtonVariant.light,
         onPressed: widget.state.clearChat,
       ),
@@ -180,80 +182,144 @@ class _VoiceScreenState extends State<VoiceScreen> {
     super.dispose();
   }
 
-  Future<void> _openAudio(String url) async {
-    final launched = await launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!launched && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open audio link.')),
-      );
-    }
-  }
-
   @override
-  Widget build(BuildContext context) => DemoPage(
-    state: widget.state,
-    kicker: 'Voice assistant',
-    title: 'Speak in your language',
-    description: 'Voice guidance and Addis AI speech synthesis.',
-    children: [
-      const SizedBox(height: 16),
-      const Center(
-        child: Text(
-          '▂▅▇▃▆▂',
-          style: TextStyle(
-            fontSize: 64,
-            color: AppColors.secondary,
-            letterSpacing: 4,
-          ),
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final busy = state.voiceLoading || state.chatLoading;
+
+    return DemoPage(
+      state: state,
+      kicker: 'Voice assistant',
+      title: 'Speak in your language',
+      description: 'Speak directly to the AI assistant and hear replies aloud.',
+      children: [
+        const SizedBox(height: 12),
+        _VoiceWaveform(
+          listening: state.voiceListening,
+          speaking: state.voiceSpeaking,
+          level: state.voiceLevel,
         ),
-      ),
-      AppButton(
-        label: 'Simulate voice input',
-        onPressed: () => widget.state.ask('Find a safe place'),
-      ),
-      const SizedBox(height: 12),
-      AppInput(
-        controller: _ttsText,
-        label: 'Text for voice synthesis (Amharic, Oromo, or Tigrinya)',
-        hint: 'Enter text to generate spoken audio',
-        maxLines: 2,
-      ),
-      if (widget.state.voiceError case final error?)
-        AppNote(error, icon: Icons.error_outline),
-      if (widget.state.voiceLoading) ...[
-        const LinearProgressIndicator(),
-        const SizedBox(height: 8),
-      ],
-      if (widget.state.voiceResult case final result?)
+        const SizedBox(height: 12),
+        if (state.voiceStatusMessage.isNotEmpty)
+          AppNote(state.voiceStatusMessage, icon: Icons.graphic_eq_rounded),
+        if (state.voiceTranscript.isNotEmpty)
+          _ChatBubble(text: state.voiceTranscript, mine: true),
+        if (state.voiceReply.isNotEmpty) ...[
+          _ChatBubble(text: state.voiceReply, mine: false),
+          AppButton(
+            label: state.voiceSpeaking
+                ? state.tr('Stop speaking')
+                : state.tr('Replay reply aloud'),
+            icon: state.voiceSpeaking
+                ? Icons.volume_off_rounded
+                : Icons.volume_up_outlined,
+            variant: AppButtonVariant.light,
+            onPressed: state.voiceSpeaking
+                ? state.stopVoiceSpeaking
+                : () => state.speakAiResponse(state.voiceReply),
+          ),
+        ],
+        if (state.voiceError case final error?)
+          AppNote(error, icon: Icons.error_outline),
+        if (busy) ...[
+          const LinearProgressIndicator(),
+          const SizedBox(height: 8),
+        ],
         AppButton(
-          label: 'Play generated audio (${result.format})',
+          label: state.voiceListening
+              ? state.tr('Stop & send')
+              : state.tr('Tap to speak'),
+          icon: state.voiceListening ? Icons.stop_rounded : Icons.mic_rounded,
+          onPressed: busy ? null : state.toggleVoiceListening,
+        ),
+        if (state.voiceListening)
+          AppButton(
+            label: state.tr('Cancel recording'),
+            variant: AppButtonVariant.light,
+            onPressed: state.cancelVoiceListening,
+          )
+        else if (state.voiceSpeaking)
+          AppButton(
+            label: state.tr('Stop speaking'),
+            icon: Icons.volume_off_rounded,
+            variant: AppButtonVariant.light,
+            onPressed: state.stopVoiceSpeaking,
+          ),
+        const SizedBox(height: 12),
+        AppInput(
+          controller: _ttsText,
+          label: 'Text to speak aloud (${state.language})',
+          hint: state.tr('Enter text to read aloud'),
+          maxLines: 2,
+        ),
+        AppButton(
+          label: state.voiceLoading
+              ? state.tr('Preparing voice…')
+              : state.tr('Speak text aloud'),
           icon: Icons.volume_up_outlined,
           variant: AppButtonVariant.light,
-          onPressed: () => _openAudio(result.audioUrl),
+          onPressed: busy
+              ? null
+              : () => state.synthesizeVoicePrompt(_ttsText.text),
         ),
-      AppButton(
-        label: widget.state.voiceLoading
-            ? 'Generating voice…'
-            : 'Generate voice audio',
-        variant: AppButtonVariant.light,
-        onPressed: widget.state.voiceLoading
-            ? null
-            : () => widget.state.synthesizeVoicePrompt(_ttsText.text),
+        AppButton(
+          label: state.tr('Return to chat'),
+          variant: AppButtonVariant.light,
+          onPressed: () => state.navigate('chat'),
+        ),
+        const AppNote(
+          'Uses your microphone to capture your voice question, sends it to the AI assistant, and speaks replies aloud in your selected language.',
+          icon: Icons.info_outline,
+        ),
+      ],
+    );
+  }
+}
+
+class _VoiceWaveform extends StatelessWidget {
+  const _VoiceWaveform({
+    required this.listening,
+    required this.speaking,
+    required this.level,
+  });
+
+  final bool listening;
+  final bool speaking;
+  final double level;
+
+  @override
+  Widget build(BuildContext context) {
+    const baseHeights = [20.0, 36.0, 52.0, 28.0, 46.0, 24.0];
+    final activeColor = listening
+        ? AppColors.danger
+        : speaking
+        ? AppColors.burgundy
+        : AppColors.secondary;
+    final boost = listening ? (0.35 + level * 0.9) : (speaking ? 0.75 : 0.45);
+
+    return Center(
+      child: SizedBox(
+        height: 64,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            for (final base in baseHeights)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                width: 8,
+                height: (base * boost).clamp(12.0, 62.0),
+                margin: const EdgeInsets.symmetric(horizontal: 5),
+                decoration: BoxDecoration(
+                  color: activeColor,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+          ],
+        ),
       ),
-      AppButton(
-        label: 'Return to chat',
-        variant: AppButtonVariant.light,
-        onPressed: () => widget.state.navigate('chat'),
-      ),
-      const AppNote(
-        'Voice synthesis sends text to Addis AI. No live microphone stream is opened.',
-        icon: Icons.info_outline,
-      ),
-    ],
-  );
+    );
+  }
 }
 
 class DigitalSafetyScreen extends StatelessWidget {

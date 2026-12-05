@@ -13,6 +13,7 @@ abstract class SosService {
   Future<SosLocalSnapshot> loadLocalState();
   Future<void> saveContacts(List<DemoContact> contacts);
   Future<void> saveConfig(SosConfig config);
+  Future<void> saveLanguage(String language);
   Future<SosPermissionStatus> getStatus();
   Future<SosPermissionStatus> requestPermissions();
   Future<SosPermissionStatus> requestBackgroundLocationPermission();
@@ -91,11 +92,13 @@ class MethodChannelSosService implements SosService {
       final lastRaw = raw['lastDispatch'] is Map
           ? Map<String, dynamic>.from(raw['lastDispatch'] as Map)
           : null;
+      final savedLanguage = (raw['language'] as String?) ?? 'English';
       return SosLocalSnapshot(
         contacts: decodeContactsJson(contactsRaw),
         config: SosConfig.fromJson(configRaw),
         status: SosPermissionStatus.fromMap(statusRaw),
         lastDispatch: lastRaw == null ? null : SosDispatchResult.fromMap(lastRaw),
+        language: savedLanguage,
       );
     } on MissingPluginException {
       return const SosLocalSnapshot(
@@ -123,6 +126,16 @@ class MethodChannelSosService implements SosService {
     if (!_isSupportedPlatform) return;
     try {
       await _channel.invokeMethod<void>('saveConfig', config.toJson());
+    } on MissingPluginException {
+      // Ignore on unsupported platforms.
+    }
+  }
+
+  @override
+  Future<void> saveLanguage(String language) async {
+    if (!_isSupportedPlatform) return;
+    try {
+      await _channel.invokeMethod<void>('saveLanguage', {'language': language});
     } on MissingPluginException {
       // Ignore on unsupported platforms.
     }
@@ -278,6 +291,7 @@ class InMemorySosService implements SosService {
   final _controller = StreamController<SosDispatchResult>.broadcast();
   List<DemoContact> contacts = [];
   SosConfig config = const SosConfig();
+  String language = 'English';
   SosPermissionStatus status = const SosPermissionStatus(
     supported: true,
     locationGranted: true,
@@ -296,7 +310,13 @@ class InMemorySosService implements SosService {
     config: config,
     status: status,
     lastDispatch: lastDispatch,
+    language: language,
   );
+
+  @override
+  Future<void> saveLanguage(String language) async {
+    this.language = language;
+  }
 
   @override
   Future<void> saveContacts(List<DemoContact> contacts) async {

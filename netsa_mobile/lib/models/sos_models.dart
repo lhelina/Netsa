@@ -169,12 +169,14 @@ class SosLocalSnapshot {
     required this.config,
     required this.status,
     this.lastDispatch,
+    this.language = 'English',
   });
 
   final List<DemoContact> contacts;
   final SosConfig config;
   final SosPermissionStatus status;
   final SosDispatchResult? lastDispatch;
+  final String language;
 }
 
 String encodeContactsJson(List<DemoContact> contacts) => jsonEncode([

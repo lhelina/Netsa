@@ -32,16 +32,18 @@ class DemoPage extends StatelessWidget {
           children: [
             if (header)
               AppHeader(
-                kicker: kicker!,
-                title: title!,
-                description: description,
+                kicker: state.tr(kicker!),
+                title: state.tr(title!),
+                description: description == null ? null : state.tr(description!),
+                backLabel: state.tr('Back'),
+                quickExitLabel: state.tr('Quick exit to calculator'),
                 onBack: state.goBack,
                 onQuickExit: () => state.navigate('disguise'),
               )
             else if (kicker != null || title != null || description != null) ...[
               if (kicker != null) ...[
                 Text(
-                  kicker!.toUpperCase(),
+                  state.tr(kicker!).toUpperCase(),
                   style: const TextStyle(
                     color: AppColors.secondary,
                     fontSize: 10,
@@ -52,11 +54,14 @@ class DemoPage extends StatelessWidget {
                 const SizedBox(height: 8),
               ],
               if (title != null)
-                Text(title!, style: Theme.of(context).textTheme.headlineLarge),
+                Text(
+                  state.tr(title!),
+                  style: Theme.of(context).textTheme.headlineLarge,
+                ),
               if (description != null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  description!,
+                  state.tr(description!),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ],

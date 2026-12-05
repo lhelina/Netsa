@@ -95,6 +95,7 @@ object SosStorage {
     private const val KEY_CONTACTS_JSON = "contacts_json"
     private const val KEY_CONFIG_JSON = "config_json"
     private const val KEY_LAST_DISPATCH_JSON = "last_dispatch_json"
+    private const val KEY_LANGUAGE = "app_language"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -152,6 +153,13 @@ object SosStorage {
         }
         prefs(context).edit().putString(KEY_LAST_DISPATCH_JSON, obj.toString()).apply()
     }
+
+    fun saveLanguage(context: Context, language: String) {
+        prefs(context).edit().putString(KEY_LANGUAGE, language).apply()
+    }
+
+    fun loadLanguage(context: Context): String =
+        prefs(context).getString(KEY_LANGUAGE, "English") ?: "English"
 
     fun loadLastDispatch(context: Context): Map<String, Any?>? {
         val raw = prefs(context).getString(KEY_LAST_DISPATCH_JSON, null) ?: return null

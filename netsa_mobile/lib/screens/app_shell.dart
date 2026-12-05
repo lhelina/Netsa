@@ -78,6 +78,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                   ),
                   child: _NetsaNavigationBar(
                     selectedIndex: _selectedTab,
+                    tr: _state.tr,
                     onSelected: (index) => _state.navigateTab(_tabFor(index)),
                   ),
                 )
@@ -181,41 +182,43 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 class _NetsaNavigationBar extends StatelessWidget {
   const _NetsaNavigationBar({
     required this.selectedIndex,
+    required this.tr,
     required this.onSelected,
   });
 
   final int selectedIndex;
+  final String Function(String) tr;
   final ValueChanged<int> onSelected;
 
   @override
   Widget build(BuildContext context) => NavigationBar(
     selectedIndex: selectedIndex,
     onDestinationSelected: onSelected,
-    destinations: const [
+    destinations: [
       NavigationDestination(
-        icon: Icon(Icons.home_outlined),
-        selectedIcon: Icon(Icons.home_rounded),
-        label: 'Home',
+        icon: const Icon(Icons.home_outlined),
+        selectedIcon: const Icon(Icons.home_rounded),
+        label: tr('Home'),
       ),
       NavigationDestination(
-        icon: Icon(Icons.favorite_border_rounded),
-        selectedIcon: Icon(Icons.favorite_rounded),
-        label: 'Support',
+        icon: const Icon(Icons.favorite_border_rounded),
+        selectedIcon: const Icon(Icons.favorite_rounded),
+        label: tr('Support'),
       ),
       NavigationDestination(
-        icon: Icon(Icons.shield_outlined),
-        selectedIcon: Icon(Icons.shield_rounded),
-        label: 'Safety',
+        icon: const Icon(Icons.shield_outlined),
+        selectedIcon: const Icon(Icons.shield_rounded),
+        label: tr('Safety'),
       ),
       NavigationDestination(
-        icon: Icon(Icons.description_outlined),
-        selectedIcon: Icon(Icons.description_rounded),
-        label: 'Report',
+        icon: const Icon(Icons.description_outlined),
+        selectedIcon: const Icon(Icons.description_rounded),
+        label: tr('Report'),
       ),
       NavigationDestination(
-        icon: Icon(Icons.person_outline_rounded),
-        selectedIcon: Icon(Icons.person_rounded),
-        label: 'You',
+        icon: const Icon(Icons.person_outline_rounded),
+        selectedIcon: const Icon(Icons.person_rounded),
+        label: tr('You'),
       ),
     ],
   );
