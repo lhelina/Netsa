@@ -7,6 +7,7 @@ import '../widgets/app_card.dart';
 import '../widgets/app_check_row.dart';
 import '../widgets/app_note.dart';
 import '../widgets/demo_page.dart';
+import '../widgets/l_gesture_pad.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({required this.state, super.key});
@@ -248,85 +249,89 @@ class CalculatorScreen extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.calculatorBackground,
-    child: SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: (constraints.maxHeight - 28).clamp(
-                0.0,
-                double.infinity,
+  Widget build(BuildContext context) => PassiveLGestureLayer(
+    enabled: state.sosConfig.lGestureEnabled,
+    onRecognized: () => state.triggerLocalSos('Calculator disguise L-gesture'),
+    child: Material(
+      color: AppColors.calculatorBackground,
+      child: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: (constraints.maxHeight - 28).clamp(
+                  0.0,
+                  double.infinity,
+                ),
               ),
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 320),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Text(
-                          'Calculator',
-                          style: TextStyle(
-                            color: Color(0xFFCCCCCC),
-                            fontSize: 12,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 320),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'Calculator',
+                            style: TextStyle(
+                              color: Color(0xFFCCCCCC),
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
-                        SizedBox(height: constraints.maxHeight * .04),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              state.calculatorDisplay,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 45,
-                                fontWeight: FontWeight.w300,
+                          SizedBox(height: constraints.maxHeight * .04),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                state.calculatorDisplay,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 45,
+                                  fontWeight: FontWeight.w300,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 16),
-                        GridView.count(
-                          crossAxisCount: 4,
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          mainAxisSpacing: 8,
-                          crossAxisSpacing: 8,
-                          childAspectRatio: 1.08,
-                          children: [
-                            for (final button in _buttons)
-                              FilledButton(
-                                onPressed: () => state.calculatorInput(button),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: AppColors.calculatorButton,
-                                  foregroundColor: Colors.white,
-                                  shape: const CircleBorder(),
-                                  padding: EdgeInsets.zero,
+                          const SizedBox(height: 16),
+                          GridView.count(
+                            crossAxisCount: 4,
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                            childAspectRatio: 1.08,
+                            children: [
+                              for (final button in _buttons)
+                                FilledButton(
+                                  onPressed: () => state.calculatorInput(button),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: AppColors.calculatorButton,
+                                    foregroundColor: Colors.white,
+                                    shape: const CircleBorder(),
+                                    padding: EdgeInsets.zero,
+                                  ),
+                                  child: Text(
+                                    button,
+                                    style: const TextStyle(fontSize: 22),
+                                  ),
                                 ),
-                                child: Text(
-                                  button,
-                                  style: const TextStyle(fontSize: 22),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    AppButton(
-                      label: 'Return to prototype (demo only)',
-                      variant: AppButtonVariant.light,
-                      onPressed: () => state.navigate('home'),
-                    ),
-                  ],
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      AppButton(
+                        label: 'Return to prototype (demo only)',
+                        variant: AppButtonVariant.light,
+                        onPressed: () => state.navigate('home'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
