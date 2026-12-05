@@ -15,8 +15,8 @@ class AppNote extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 8),
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: AppColors.lightPurple.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(13),
+        color: AppColors.noteBackground,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -29,7 +29,7 @@ class AppNote extends StatelessWidget {
             child: Text(
               text,
               style: const TextStyle(
-                color: AppColors.secondaryText,
+                color: AppColors.noteText,
                 fontSize: 13,
                 height: 1.45,
               ),

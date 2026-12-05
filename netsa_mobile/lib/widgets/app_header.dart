@@ -30,19 +30,23 @@ class AppHeader extends StatelessWidget {
               label: 'Back',
               onPressed: onBack,
             ),
-            const Spacer(),
-            Text(
-              kicker.toUpperCase(),
-              style: const TextStyle(
-                color: AppColors.secondary,
-                fontSize: 10,
-                letterSpacing: 1.8,
-                fontWeight: FontWeight.w800,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                kicker.toUpperCase(),
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.secondary,
+                  fontSize: 10,
+                  letterSpacing: 1.8,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
-            const Spacer(),
+            const SizedBox(width: 8),
             _RoundButton(
-              icon: Icons.visibility_outlined,
+              icon: Icons.exit_to_app_rounded,
               label: 'Quick exit to calculator',
               onPressed: onQuickExit,
             ),
@@ -77,8 +81,8 @@ class _RoundButton extends StatelessWidget {
       tooltip: label,
       onPressed: onPressed,
       style: IconButton.styleFrom(
-        backgroundColor: AppColors.lightPurple,
-        foregroundColor: AppColors.purple,
+        backgroundColor: AppColors.lightBurgundy,
+        foregroundColor: AppColors.burgundy,
         fixedSize: const Size(40, 40),
       ),
       icon: Icon(icon, size: 20),

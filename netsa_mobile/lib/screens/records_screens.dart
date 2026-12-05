@@ -170,7 +170,7 @@ class _EvidenceVaultScreenState extends State<EvidenceVaultScreen> {
     children: [
       for (var index = 0; index < widget.state.records.length; index++)
         AppCard(
-          glyph: '▣',
+          icon: Icons.lock_outline_rounded,
           title: widget.state.records[index].title,
           subtitle: '${widget.state.records[index].text} · Tap to delete',
           onTap: () => _deleteRecord(index),

@@ -7,6 +7,7 @@ class AppCard extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.subtitle,
+    this.icon,
     this.glyph = '♡',
     this.tile = false,
     this.trailing,
@@ -15,6 +16,7 @@ class AppCard extends StatelessWidget {
 
   final String title;
   final String? subtitle;
+  final IconData? icon;
   final String glyph;
   final bool tile;
   final Widget? trailing;
@@ -22,17 +24,17 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    final card = Card(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(tile ? 18 : 16),
+        borderRadius: BorderRadius.circular(17),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(15),
           child: tile
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _Glyph(value: glyph),
+                    _Glyph(icon: icon, value: glyph),
                     const SizedBox(height: 10),
                     Text(title, style: Theme.of(context).textTheme.titleLarge),
                     if (subtitle != null) ...[
@@ -46,7 +48,7 @@ class AppCard extends StatelessWidget {
                 )
               : Row(
                   children: [
-                    _Glyph(value: glyph),
+                    _Glyph(icon: icon, value: glyph),
                     const SizedBox(width: 13),
                     Expanded(
                       child: Column(
@@ -73,12 +75,18 @@ class AppCard extends StatelessWidget {
         ),
       ),
     );
+    if (tile) return card;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: card,
+    );
   }
 }
 
 class _Glyph extends StatelessWidget {
-  const _Glyph({required this.value});
+  const _Glyph({this.icon, required this.value});
 
+  final IconData? icon;
   final String value;
 
   @override
@@ -88,13 +96,47 @@ class _Glyph extends StatelessWidget {
       height: 40,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: AppColors.lightPurple,
+        color: AppColors.lightBurgundy,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Text(
-        value,
-        style: const TextStyle(fontSize: 21, color: AppColors.purple),
-      ),
+      child: icon != null
+          ? Icon(icon, size: 21, color: AppColors.burgundy)
+          : Text(
+              value,
+              style: const TextStyle(fontSize: 21, color: AppColors.burgundy),
+            ),
     );
+  }
+}
+
+class AppTileGrid extends StatelessWidget {
+  const AppTileGrid({required this.tiles, super.key});
+
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var index = 0; index < tiles.length; index += 2) {
+      final hasSecond = index + 1 < tiles.length;
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: tiles[index]),
+              const SizedBox(width: 10),
+              Expanded(
+                child: hasSecond ? tiles[index + 1] : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (index + 2 < tiles.length) {
+        rows.add(const SizedBox(height: 10));
+      }
+    }
+    return Column(children: rows);
   }
 }

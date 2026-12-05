@@ -7,17 +7,17 @@ import 'app_header.dart';
 class DemoPage extends StatelessWidget {
   const DemoPage({
     required this.state,
-    required this.kicker,
-    required this.title,
     required this.children,
+    this.kicker,
+    this.title,
     this.description,
     this.header = true,
     super.key,
-  });
+  }) : assert(!header || (kicker != null && title != null));
 
   final AppState state;
-  final String kicker;
-  final String title;
+  final String? kicker;
+  final String? title;
   final String? description;
   final List<Widget> children;
   final bool header;
@@ -32,24 +32,27 @@ class DemoPage extends StatelessWidget {
           children: [
             if (header)
               AppHeader(
-                kicker: kicker,
-                title: title,
+                kicker: kicker!,
+                title: title!,
                 description: description,
                 onBack: state.goBack,
                 onQuickExit: () => state.navigate('disguise'),
               )
-            else ...[
-              Text(
-                kicker.toUpperCase(),
-                style: const TextStyle(
-                  color: AppColors.secondary,
-                  fontSize: 10,
-                  letterSpacing: 2,
-                  fontWeight: FontWeight.w800,
+            else if (kicker != null || title != null || description != null) ...[
+              if (kicker != null) ...[
+                Text(
+                  kicker!.toUpperCase(),
+                  style: const TextStyle(
+                    color: AppColors.secondary,
+                    fontSize: 10,
+                    letterSpacing: 2,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(title, style: Theme.of(context).textTheme.headlineLarge),
+                const SizedBox(height: 8),
+              ],
+              if (title != null)
+                Text(title!, style: Theme.of(context).textTheme.headlineLarge),
               if (description != null) ...[
                 const SizedBox(height: 8),
                 Text(

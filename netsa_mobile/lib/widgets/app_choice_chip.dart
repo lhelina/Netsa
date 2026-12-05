@@ -23,12 +23,14 @@ class AppChoiceChip extends StatelessWidget {
         selected: selected,
         onSelected: (_) => onTap(),
         backgroundColor: Colors.white,
-        selectedColor: AppColors.purple,
+        selectedColor: AppColors.primaryButton,
         labelStyle: TextStyle(
-          color: selected ? Colors.white : AppColors.purple,
+          color: selected ? Colors.white : AppColors.burgundy,
           fontWeight: FontWeight.w600,
         ),
-        side: BorderSide(color: selected ? AppColors.purple : AppColors.border),
+        side: BorderSide(
+          color: selected ? AppColors.primaryButton : AppColors.border,
+        ),
       ),
     );
   }

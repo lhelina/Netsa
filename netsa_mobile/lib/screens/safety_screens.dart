@@ -22,25 +22,25 @@ class PhysicalScreen extends StatelessWidget {
     description: 'Choose the assistance you need without making a report.',
     children: [
       AppCard(
-        glyph: '✳',
+        icon: Icons.emergency_outlined,
         title: 'Silent SOS',
         subtitle: 'Emergency protection',
         onTap: () => state.navigate('sos'),
       ),
       AppCard(
-        glyph: '♡',
+        icon: Icons.night_shelter_outlined,
         title: 'Find somewhere safe',
         subtitle: 'Shelter support',
         onTap: () => state.openService('Shelter'),
       ),
       AppCard(
-        glyph: '♡',
+        icon: Icons.medical_services_outlined,
         title: 'Medical care',
         subtitle: 'Explore healthcare',
         onTap: () => state.openService('Health'),
       ),
       AppCard(
-        glyph: '▤',
+        icon: Icons.edit_note_rounded,
         title: 'Document an incident',
         subtitle: 'Optional private report',
         onTap: () {
@@ -71,25 +71,25 @@ class EmotionalScreen extends StatelessWidget {
         'Explore options for coercion, intimidation and emotional abuse.',
     children: [
       AppCard(
-        glyph: '◌',
+        icon: Icons.chat_bubble_outline_rounded,
         title: 'Talk privately',
         subtitle: 'AI guidance demo',
         onTap: () => state.navigate('chat'),
       ),
       AppCard(
-        glyph: '♡',
+        icon: Icons.psychology_outlined,
         title: 'Counseling',
         subtitle: 'Explore professional support',
         onTap: () => state.openService('Counseling'),
       ),
       AppCard(
-        glyph: '✳',
+        icon: Icons.shield_outlined,
         title: 'Safety planning',
         subtitle: 'Trusted contacts and protection',
         onTap: () => state.navigate('sos'),
       ),
       AppCard(
-        glyph: '▤',
+        icon: Icons.edit_note_rounded,
         title: 'Document an incident',
         subtitle: 'Optional private report',
         onTap: () {
@@ -116,33 +116,61 @@ class SosScreen extends StatelessWidget {
         child: Column(
           children: [
             Chip(
+              backgroundColor: AppColors.lightBurgundy,
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
+              labelStyle: const TextStyle(
+                color: AppColors.burgundy,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
               label: Text(
                 state.sessionActive
                     ? 'Demo session active'
                     : 'Session inactive',
               ),
             ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: 150,
-              height: 150,
-              child: FilledButton(
-                onPressed: () => state.navigate('confirm'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.danger,
-                  shape: const CircleBorder(),
-                  elevation: 5,
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: const BoxDecoration(
+                color: AppColors.sosRingOuter,
+                shape: BoxShape.circle,
+              ),
+              child: Container(
+                padding: const EdgeInsets.all(9),
+                decoration: const BoxDecoration(
+                  color: AppColors.sosRingInner,
+                  shape: BoxShape.circle,
                 ),
-                child: const Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('SOS', style: TextStyle(fontSize: 32)),
-                    Text('Test alert', style: TextStyle(fontSize: 12)),
-                  ],
+                child: SizedBox(
+                  width: 140,
+                  height: 140,
+                  child: FilledButton(
+                    onPressed: () => state.navigate('confirm'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.danger,
+                      shape: const CircleBorder(),
+                      elevation: 0,
+                    ),
+                    child: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'SOS',
+                          style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text('Test alert', style: TextStyle(fontSize: 12)),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
           ],
         ),
       ),
@@ -152,19 +180,19 @@ class SosScreen extends StatelessWidget {
         onPressed: state.toggleSession,
       ),
       AppCard(
-        glyph: '♙',
+        icon: Icons.group_outlined,
         title: 'Trusted contacts',
         subtitle: '${state.contacts.length} configured',
         onTap: () => state.navigate('contacts'),
       ),
       AppCard(
-        glyph: '✳',
+        icon: Icons.sensors_rounded,
         title: 'Gesture & voice',
         subtitle: 'Configure activation',
         onTap: () => state.navigate('activation'),
       ),
       AppCard(
-        glyph: '✉',
+        icon: Icons.sms_outlined,
         title: 'Offline emergency SMS',
         subtitle: 'Explore fallback',
         onTap: () => state.navigate('offline'),
@@ -180,25 +208,56 @@ class ConfirmAlertScreen extends StatelessWidget {
   final AppState state;
 
   @override
-  Widget build(BuildContext context) => DemoPage(
-    state: state,
-    kicker: 'Test alert',
-    title: 'Confirm emergency alert',
-    description: 'This is a simulation only.',
-    children: [
-      AppNote('${state.contacts.length} demo contacts configured.'),
-      AppButton(
-        label: 'Prepare test alert',
-        variant: AppButtonVariant.danger,
-        onPressed: () => state.navigate('recipient'),
-      ),
-      AppButton(
-        label: 'Cancel',
-        variant: AppButtonVariant.light,
-        onPressed: state.goBack,
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final verified = state.verifiedContacts;
+    final canCreateLive = state.isAuthenticated && verified.isNotEmpty;
+    return DemoPage(
+      state: state,
+      kicker: canCreateLive ? 'Emergency alert' : 'Test alert',
+      title: 'Confirm emergency alert',
+      description: canCreateLive
+          ? 'Creates a backend alert record and one-time acknowledgement tokens (delivery_status: NOT_SENT).'
+          : 'This is a simulation only.',
+      children: [
+        AppNote(
+          canCreateLive
+              ? '${verified.length} verified trusted contacts selected.'
+              : '${state.contacts.length} demo contacts configured.',
+        ),
+        if (state.alertError case final error?)
+          AppNote(error, icon: Icons.error_outline),
+        if (state.alertLoading) ...[
+          const LinearProgressIndicator(),
+          const SizedBox(height: 8),
+        ],
+        AppButton(
+          label: canCreateLive ? 'Create alert record' : 'Prepare test alert',
+          variant: AppButtonVariant.danger,
+          onPressed: state.alertLoading
+              ? null
+              : () async {
+                  if (canCreateLive) {
+                    final ids = verified
+                        .take(5)
+                        .map((c) => c.id!)
+                        .toList();
+                    final ok = await state.createBackendEmergencyAlert(ids);
+                    if (ok && context.mounted) {
+                      state.navigate('recipient');
+                    }
+                  } else {
+                    state.navigate('recipient');
+                  }
+                },
+        ),
+        AppButton(
+          label: 'Cancel',
+          variant: AppButtonVariant.light,
+          onPressed: state.goBack,
+        ),
+      ],
+    );
+  }
 }
 
 class ActivationScreen extends StatefulWidget {
@@ -280,11 +339,14 @@ class ContactsScreen extends StatefulWidget {
 class _ContactsScreenState extends State<ContactsScreen> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  final _relationship = TextEditingController();
+  bool _isPrimary = false;
 
   @override
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _relationship.dispose();
     super.dispose();
   }
 
@@ -293,7 +355,11 @@ class _ContactsScreenState extends State<ContactsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Remove trusted contact?'),
-        content: const Text('This fictional demo contact will be removed.'),
+        content: Text(
+          widget.state.isAuthenticated
+              ? 'This trusted contact will be removed from your account.'
+              : 'This fictional demo contact will be removed.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -306,50 +372,108 @@ class _ContactsScreenState extends State<ContactsScreen> {
         ],
       ),
     );
-    if (confirmed == true) widget.state.removeContact(index);
+    if (confirmed == true) await widget.state.removeContact(index);
   }
 
   @override
-  Widget build(BuildContext context) => DemoPage(
-    state: widget.state,
-    kicker: 'Safety network',
-    title: 'Your circle of trust',
-    children: [
-      for (var index = 0; index < widget.state.contacts.length; index++)
-        AppCard(
-          glyph: '♙',
-          title: widget.state.contacts[index].name,
-          subtitle: '${widget.state.contacts[index].phone} · Tap to remove',
-          onTap: () => _removeContact(index),
+  Widget build(BuildContext context) {
+    final authed = widget.state.isAuthenticated;
+    return DemoPage(
+      state: widget.state,
+      kicker: 'Safety network',
+      title: 'Your circle of trust',
+      children: [
+        if (widget.state.contactsLoading) ...[
+          const LinearProgressIndicator(),
+          const SizedBox(height: 8),
+        ],
+        if (widget.state.contactsError case final error?)
+          AppNote(error, icon: Icons.error_outline),
+        for (var index = 0; index < widget.state.contacts.length; index++)
+          AppCard(
+            icon: Icons.person_outline_rounded,
+            title: widget.state.contacts[index].name,
+            subtitle: [
+              widget.state.contacts[index].phone,
+              if (widget.state.contacts[index].relationship != null &&
+                  widget.state.contacts[index].relationship!.isNotEmpty)
+                widget.state.contacts[index].relationship!,
+              if (widget.state.contacts[index].isPrimary) 'Primary',
+              if (authed)
+                widget.state.contacts[index].isVerified
+                    ? 'Verified'
+                    : 'Pending verification',
+              'Tap to remove',
+            ].join(' · '),
+            onTap: () => _removeContact(index),
+          ),
+        AppInput(controller: _name, label: 'Name', hint: 'Trusted contact'),
+        AppInput(
+          controller: _phone,
+          label: 'Phone',
+          hint: authed ? '+251911123456 or 0911123456' : 'Fictional number',
+          keyboardType: TextInputType.phone,
         ),
-      AppInput(controller: _name, label: 'Name', hint: 'Demo contact'),
-      AppInput(
-        controller: _phone,
-        label: 'Phone',
-        hint: 'Fictional number',
-        keyboardType: TextInputType.phone,
-      ),
-      AppButton(
-        label: 'Add contact',
-        onPressed: () {
-          if (widget.state.addContact(_name.text, _phone.text)) {
-            _name.clear();
-            _phone.clear();
-            FocusScope.of(context).unfocus();
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Enter a name and phone number.')),
-            );
-          }
-        },
-      ),
-      AppButton(
-        label: 'Back to safety',
-        variant: AppButtonVariant.light,
-        onPressed: () => widget.state.navigate('sos'),
-      ),
-    ],
-  );
+        if (authed) ...[
+          AppInput(
+            controller: _relationship,
+            label: 'Relationship (optional)',
+            hint: 'Friend, Sister, Advocate',
+          ),
+          AppCheckRow(
+            title: 'Primary trusted contact',
+            value: _isPrimary,
+            onChanged: (value) => setState(() => _isPrimary = value),
+          ),
+        ],
+        AppButton(
+          label: 'Add contact',
+          onPressed: widget.state.contactsLoading
+              ? null
+              : () async {
+                  final ok = authed
+                      ? await widget.state.addContactRemote(
+                          name: _name.text,
+                          phone: _phone.text,
+                          relationship: _relationship.text,
+                          isPrimary: _isPrimary,
+                        )
+                      : widget.state.addContact(_name.text, _phone.text);
+                  if (!context.mounted) return;
+                  if (ok) {
+                    _name.clear();
+                    _phone.clear();
+                    _relationship.clear();
+                    setState(() => _isPrimary = false);
+                    FocusScope.of(context).unfocus();
+                  } else if (!authed) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Enter a name and phone number.'),
+                      ),
+                    );
+                  }
+                },
+        ),
+        if (!authed) ...[
+          const AppNote(
+            'Demo contacts are kept in memory only. Sign in to sync Ethiopian trusted contacts with the server.',
+            icon: Icons.info_outline,
+          ),
+          AppButton(
+            label: 'Sign in to sync contacts',
+            variant: AppButtonVariant.light,
+            onPressed: () => widget.state.navigate('auth'),
+          ),
+        ],
+        AppButton(
+          label: 'Back to safety',
+          variant: AppButtonVariant.light,
+          onPressed: () => widget.state.navigate('sos'),
+        ),
+      ],
+    );
+  }
 }
 
 class OfflineScreen extends StatelessWidget {
@@ -386,53 +510,88 @@ class RecipientScreen extends StatelessWidget {
   final AppState state;
 
   @override
-  Widget build(BuildContext context) => DemoPage(
-    state: state,
-    kicker: 'Trusted contact · Demo',
-    title: 'A safety alert',
-    children: [
-      Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [AppColors.purple, AppColors.secondary],
+  Widget build(BuildContext context) {
+    final alert = state.latestAlert;
+    final firstToken = alert != null && alert.recipients.isNotEmpty
+        ? alert.recipients.first.acknowledgementToken
+        : null;
+    return DemoPage(
+      state: state,
+      kicker: alert != null ? 'Emergency alert · Created' : 'Trusted contact · Demo',
+      title: 'A safety alert',
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [AppColors.gradientStart, AppColors.gradientEnd],
+            ),
+            borderRadius: BorderRadius.circular(20),
           ),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Test assistance request',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                alert != null
+                    ? 'Alert record created'
+                    : 'Test assistance request',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            SizedBox(height: 6),
-            Text(
-              'Fictional sender · Location not collected',
-              style: TextStyle(color: AppColors.heroTint),
-            ),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                alert != null
+                    ? 'Delivery: ${alert.deliveryStatus} · No SMS sent by server'
+                    : 'Fictional sender · Location not collected',
+                style: const TextStyle(color: AppColors.heroTint),
+              ),
+            ],
+          ),
         ),
-      ),
-      const SizedBox(height: 16),
-      const _IllustrativeMap(),
-      AppButton(
-        label: 'Acknowledge test alert',
-        onPressed: () => state.navigate('ack'),
-      ),
-      AppButton(
-        label: 'Return to safety',
-        variant: AppButtonVariant.light,
-        onPressed: () => state.navigate('sos'),
-      ),
-      const AppNote('Illustrative map, no actual location.'),
-    ],
-  );
+        const SizedBox(height: 16),
+        if (alert != null) ...[
+          AppNote(
+            'Alert ID: ${alert.id}\nStatus: ${alert.status}\nRecipients: ${alert.recipients.length}',
+            icon: Icons.info_outline,
+          ),
+          if (state.alertError case final error?)
+            AppNote(error, icon: Icons.error_outline),
+        ],
+        const _IllustrativeMap(),
+        AppButton(
+          label: firstToken != null
+              ? (state.alertLoading
+                    ? 'Acknowledging…'
+                    : 'Acknowledge alert token')
+              : 'Acknowledge test alert',
+          onPressed: state.alertLoading
+              ? null
+              : () async {
+                  if (firstToken != null) {
+                    final ok = await state.acknowledgeAlertWithToken(
+                      firstToken,
+                    );
+                    if (ok && context.mounted) {
+                      state.navigate('ack');
+                    }
+                  } else {
+                    state.navigate('ack');
+                  }
+                },
+        ),
+        AppButton(
+          label: 'Return to safety',
+          variant: AppButtonVariant.light,
+          onPressed: () => state.navigate('sos'),
+        ),
+        const AppNote('Illustrative map, no actual location.'),
+      ],
+    );
+  }
 }
 
 class AcknowledgedScreen extends StatelessWidget {
@@ -469,25 +628,25 @@ class SexualSupportScreen extends StatelessWidget {
         'You can access care without describing your experience or making a report.',
     children: [
       AppCard(
-        glyph: '♡',
+        icon: Icons.medical_services_outlined,
         title: 'I need medical care',
         subtitle: 'Time-sensitive and ongoing care',
         onTap: () => state.navigate('medical'),
       ),
       AppCard(
-        glyph: '◌',
+        icon: Icons.chat_bubble_outline_rounded,
         title: 'I need someone to talk to',
         subtitle: 'Counseling and private guidance',
         onTap: () => state.openService('Counseling'),
       ),
       AppCard(
-        glyph: '▤',
+        icon: Icons.balance_rounded,
         title: 'Understand my rights',
         subtitle: 'Qualified legal support',
         onTap: () => state.openService('Legal'),
       ),
       AppCard(
-        glyph: '▣',
+        icon: Icons.edit_note_rounded,
         title: 'Document what happened',
         subtitle: 'Optional confidential report',
         onTap: () {
@@ -496,7 +655,7 @@ class SexualSupportScreen extends StatelessWidget {
         },
       ),
       AppCard(
-        glyph: '✳',
+        icon: Icons.night_shelter_outlined,
         title: 'I need somewhere safe',
         subtitle: 'Explore shelter support',
         onTap: () => state.openService('Shelter'),
@@ -563,7 +722,7 @@ class _MessageBubble extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(15),
     decoration: BoxDecoration(
-      color: AppColors.lightPurple,
+      color: AppColors.lightBurgundy,
       borderRadius: BorderRadius.circular(16),
     ),
     child: Text(
@@ -582,7 +741,7 @@ class _IllustrativeMap extends StatelessWidget {
     width: double.infinity,
     margin: const EdgeInsets.only(bottom: 12),
     decoration: BoxDecoration(
-      color: AppColors.lightPurple,
+      color: AppColors.lightBurgundy,
       borderRadius: BorderRadius.circular(15),
     ),
     child: Stack(

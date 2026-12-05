@@ -37,59 +37,96 @@ class SettingsScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => DemoPage(
-    state: state,
-    kicker: 'Preferences',
-    title: 'Privacy & control',
-    children: [
-      AppCard(
-        glyph: '◎',
-        title: 'Language',
-        subtitle: state.language,
-        onTap: () => state.navigate('language'),
-      ),
-      AppCard(
-        glyph: '♙',
-        title: 'Trusted contacts',
-        subtitle: 'Manage your network',
-        onTap: () => state.navigate('contacts'),
-      ),
-      AppCard(
-        glyph: '✳',
-        title: 'Activation',
-        subtitle: 'Gesture and voice',
-        onTap: () => state.navigate('activation'),
-      ),
-      AppCard(
-        glyph: '♡',
-        title: 'My referrals',
-        subtitle: 'Review requests',
-        onTap: () => state.navigate('referrals'),
-      ),
-      AppCheckRow(
-        title: 'Neutral notifications',
-        value: state.preferences['neutral'] ?? false,
-        onChanged: (value) => state.setPreference('neutral', value),
-      ),
-      AppCard(
-        glyph: '◉',
-        title: 'Calculator disguise',
-        subtitle: 'Quick exit',
-        onTap: () => state.navigate('disguise'),
-      ),
-      AppCard(
-        glyph: '▤',
-        title: 'Basic phone access',
-        subtitle: 'USSD simulator',
-        onTap: () => state.navigate('ussd'),
-      ),
-      AppButton(
-        label: 'Clear demo data',
-        variant: AppButtonVariant.light,
-        onPressed: () => _confirmReset(context),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final user = state.session?.user;
+    return DemoPage(
+      state: state,
+      kicker: 'Preferences',
+      title: 'Privacy & control',
+      children: [
+        if (user != null) ...[
+          AppCard(
+            icon: Icons.verified_user_outlined,
+            title:
+                user.displayName ??
+                user.email ??
+                user.phoneNumber ??
+                'Signed in',
+            subtitle: user.isOrganization
+                ? 'Organization workspace'
+                : 'Survivor account synced',
+            onTap: () =>
+                state.navigate(user.isOrganization ? 'dashboard' : 'referrals'),
+          ),
+          if (user.isOrganization)
+            AppCard(
+              icon: Icons.business_center_outlined,
+              title: 'Organization workspace',
+              subtitle: 'Manage assigned referrals',
+              onTap: () => state.navigate('dashboard'),
+            ),
+        ] else
+          AppCard(
+            icon: Icons.login_rounded,
+            title: 'Sign in or create account',
+            subtitle: 'Sync trusted contacts and referrals',
+            onTap: () => state.navigate('auth'),
+          ),
+        AppCard(
+          icon: Icons.language_rounded,
+          title: 'Language',
+          subtitle: state.language,
+          onTap: () => state.navigate('language'),
+        ),
+        AppCard(
+          icon: Icons.group_outlined,
+          title: 'Trusted contacts',
+          subtitle: 'Manage your network',
+          onTap: () => state.navigate('contacts'),
+        ),
+        AppCard(
+          icon: Icons.sensors_rounded,
+          title: 'Activation',
+          subtitle: 'Gesture and voice',
+          onTap: () => state.navigate('activation'),
+        ),
+        AppCard(
+          icon: Icons.assignment_turned_in_outlined,
+          title: 'My referrals',
+          subtitle: 'Review requests',
+          onTap: () => state.navigate('referrals'),
+        ),
+        AppCheckRow(
+          title: 'Neutral notifications',
+          value: state.preferences['neutral'] ?? false,
+          onChanged: (value) => state.setPreference('neutral', value),
+        ),
+        AppCard(
+          icon: Icons.calculate_outlined,
+          title: 'Calculator disguise',
+          subtitle: 'Quick exit',
+          onTap: () => state.navigate('disguise'),
+        ),
+        AppCard(
+          icon: Icons.dialpad_rounded,
+          title: 'Basic phone access',
+          subtitle: 'USSD simulator',
+          onTap: () => state.navigate('ussd'),
+        ),
+        if (user != null)
+          AppButton(
+            label: 'Sign out',
+            variant: AppButtonVariant.light,
+            onPressed: state.logout,
+          ),
+        AppButton(
+          label: 'Clear demo data',
+          variant: AppButtonVariant.light,
+          onPressed: () => _confirmReset(context),
+        ),
+      ],
+    );
+  }
 }
 
 class UssdScreen extends StatefulWidget {
@@ -124,7 +161,7 @@ class _UssdScreenState extends State<UssdScreen> {
     children: [
       Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: AppColors.text,
           borderRadius: BorderRadius.circular(20),
@@ -132,26 +169,33 @@ class _UssdScreenState extends State<UssdScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'NETSA\n1. Find support\n2. Legal information\n'
-              '3. Request referral\n0. Exit',
-              style: TextStyle(
-                color: Color(0xFFDCE6C1),
-                fontFamily: 'monospace',
-                fontSize: 16,
-                height: 1.8,
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.ussdScreen,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Text(
+                'NETSA\n1. Find support\n2. Legal information\n'
+                '3. Request referral\n0. Exit',
+                style: TextStyle(
+                  color: AppColors.ussdText,
+                  fontFamily: 'monospace',
+                  fontSize: 16,
+                  height: 1.8,
+                ),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _choice,
               keyboardType: TextInputType.number,
-              style: const TextStyle(color: Colors.white),
-              decoration: InputDecoration(
-                labelText: 'Enter option',
-                labelStyle: const TextStyle(color: AppColors.heroTint),
+              style: const TextStyle(color: AppColors.text),
+              decoration: const InputDecoration(
+                hintText: 'Enter option',
                 filled: true,
-                fillColor: Colors.white.withValues(alpha: .13),
+                fillColor: Colors.white,
               ),
             ),
             const SizedBox(height: 10),
@@ -204,79 +248,91 @@ class CalculatorScreen extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Center(
+  Widget build(BuildContext context) => Material(
+    color: AppColors.calculatorBackground,
+    child: SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'Calculator',
-                  style: TextStyle(
-                    color: AppColors.secondaryText,
-                    fontSize: 13,
-                  ),
-                ),
-                SizedBox(height: constraints.maxHeight * .11),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      state.calculatorDisplay,
-                      style: const TextStyle(
-                        color: AppColors.text,
-                        fontSize: 48,
-                        fontWeight: FontWeight.w300,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 22),
-                GridView.count(
-                  crossAxisCount: 4,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  childAspectRatio: 1.22,
+            constraints: BoxConstraints(
+              minHeight: (constraints.maxHeight - 28).clamp(
+                0.0,
+                double.infinity,
+              ),
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 320),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    for (final button in _buttons)
-                      FilledButton(
-                        onPressed: () => state.calculatorInput(button),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _isOperator(button)
-                              ? AppColors.secondary
-                              : AppColors.text,
-                          foregroundColor: Colors.white,
-                          shape: const CircleBorder(),
-                          padding: EdgeInsets.zero,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          'Calculator',
+                          style: TextStyle(
+                            color: Color(0xFFCCCCCC),
+                            fontSize: 12,
+                          ),
                         ),
-                        child: Text(
-                          button,
-                          style: const TextStyle(fontSize: 19),
+                        SizedBox(height: constraints.maxHeight * .04),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              state.calculatorDisplay,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 45,
+                                fontWeight: FontWeight.w300,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 16),
+                        GridView.count(
+                          crossAxisCount: 4,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          childAspectRatio: 1.08,
+                          children: [
+                            for (final button in _buttons)
+                              FilledButton(
+                                onPressed: () => state.calculatorInput(button),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.calculatorButton,
+                                  foregroundColor: Colors.white,
+                                  shape: const CircleBorder(),
+                                  padding: EdgeInsets.zero,
+                                ),
+                                child: Text(
+                                  button,
+                                  style: const TextStyle(fontSize: 22),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    AppButton(
+                      label: 'Return to prototype (demo only)',
+                      variant: AppButtonVariant.light,
+                      onPressed: () => state.navigate('home'),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                AppButton(
-                  label: 'Return to prototype (demo only)',
-                  variant: AppButtonVariant.light,
-                  onPressed: () => state.navigate('home'),
-                ),
-              ],
+              ),
             ),
           ),
         ),
       ),
     ),
   );
-
-  bool _isOperator(String value) =>
-      const {'÷', '×', '−', '+', '='}.contains(value);
 }
