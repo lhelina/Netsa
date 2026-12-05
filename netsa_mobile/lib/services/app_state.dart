@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/ai_results.dart';
@@ -7,16 +9,37 @@ import '../models/demo_contact.dart';
 import '../models/demo_record.dart';
 import '../models/demo_referral.dart';
 import '../models/emergency_alert.dart';
+import '../models/sos_models.dart';
 import '../models/support_provider.dart';
+import 'l_gesture_recognizer.dart';
 import 'netsa_api.dart';
+import 'sos_service.dart';
 
 class AppState extends ChangeNotifier {
-  AppState({NetsaApi? api})
+  AppState({NetsaApi? api, SosService? sosService})
     : _api = api ?? NetsaApiClient(),
-      _ownsApi = api == null;
+      _ownsApi = api == null,
+      _sos = sosService ?? MethodChannelSosService(),
+      _ownsSos = sosService == null {
+    _sosSubscription = _sos.dispatchEvents.listen((event) {
+      lastSosDispatch = event;
+      sosDispatchLoading = false;
+      notifyListeners();
+    });
+  }
 
   final NetsaApi _api;
   final bool _ownsApi;
+  final SosService _sos;
+  final bool _ownsSos;
+  StreamSubscription<SosDispatchResult>? _sosSubscription;
+  final VolumePatternDetector _volumeDetector = VolumePatternDetector();
+
+  SosConfig sosConfig = const SosConfig();
+  SosPermissionStatus sosStatus = const SosPermissionStatus();
+  SosDispatchResult? lastSosDispatch;
+  bool sosDispatchLoading = false;
+  bool _sosInitialized = false;
 
   String screen = 'welcome';
   final List<String> _history = [];
@@ -172,7 +195,134 @@ class AppState extends ChangeNotifier {
       loadMyReferrals();
     } else if (destination == 'dashboard' && isOrganization) {
       loadOrganizationDashboard();
+    } else if (destination == 'sos' ||
+        destination == 'activation' ||
+        destination == 'offline') {
+      refreshSosStatus();
     }
+  }
+
+  Future<void> initLocalSos() async {
+    if (_sosInitialized) return;
+    _sosInitialized = true;
+    final snapshot = await _sos.loadLocalState();
+    var changed = false;
+    if (contacts.isEmpty && snapshot.contacts.isNotEmpty) {
+      contacts.addAll(snapshot.contacts);
+      changed = true;
+    }
+    if (snapshot.status.supported) {
+      sosConfig = snapshot.config;
+      sosStatus = snapshot.status;
+      preferences['gesture'] = sosConfig.lGestureEnabled;
+      preferences['location'] = sosConfig.includeLocation;
+      gesturePattern = sosConfig.volumePattern;
+      sessionActive = sosConfig.protectionActive || snapshot.status.protectionServiceRunning;
+      if (snapshot.lastDispatch != null) {
+        lastSosDispatch = snapshot.lastDispatch;
+      }
+      changed = true;
+    }
+    if (changed) notifyListeners();
+  }
+
+  Future<void> refreshSosStatus() async {
+    final status = await _sos.getStatus();
+    if (!status.supported) return;
+    sosStatus = status;
+    sessionActive = status.protectionServiceRunning || sosConfig.protectionActive;
+    notifyListeners();
+  }
+
+  Future<SosPermissionStatus> requestSosPermissions() async {
+    sosStatus = await _sos.requestPermissions();
+    notifyListeners();
+    return sosStatus;
+  }
+
+  Future<SosPermissionStatus> requestBackgroundLocationPermission() async {
+    sosStatus = await _sos.requestBackgroundLocationPermission();
+    notifyListeners();
+    return sosStatus;
+  }
+
+  Future<void> updateSosConfig(SosConfig nextConfig) async {
+    final prevActive = sosConfig.protectionActive;
+    sosConfig = nextConfig;
+    preferences['gesture'] = nextConfig.lGestureEnabled;
+    preferences['location'] = nextConfig.includeLocation;
+    gesturePattern = nextConfig.volumePattern;
+    sessionActive = nextConfig.protectionActive;
+    notifyListeners();
+    await _sos.saveConfig(nextConfig);
+    if (nextConfig.protectionActive != prevActive) {
+      if (nextConfig.protectionActive) {
+        await _sos.startProtectionService();
+      } else {
+        await _sos.stopProtectionService();
+      }
+      await refreshSosStatus();
+    }
+  }
+
+  Future<bool> toggleSosProtection() async {
+    final enabling = !(sosStatus.protectionServiceRunning || sosConfig.protectionActive);
+    if (enabling) {
+      await requestSosPermissions();
+      final started = await _sos.startProtectionService();
+      sosConfig = sosConfig.copyWith(protectionActive: started || true);
+      sessionActive = sosConfig.protectionActive;
+      await _sos.saveConfig(sosConfig);
+      await refreshSosStatus();
+      notifyListeners();
+      return started;
+    } else {
+      await _sos.stopProtectionService();
+      sosConfig = sosConfig.copyWith(protectionActive: false);
+      sessionActive = false;
+      await _sos.saveConfig(sosConfig);
+      await refreshSosStatus();
+      notifyListeners();
+      return true;
+    }
+  }
+
+  Future<bool> openOverlaySettings() => _sos.openOverlaySettings();
+  Future<bool> openAccessibilitySettings() => _sos.openAccessibilitySettings();
+  Future<bool> openSystemEmergencySosSettings() =>
+      _sos.openSystemEmergencySosSettings();
+  Future<bool> launchLockScreenPad() => _sos.launchLockScreenPad();
+
+  Future<SosDispatchResult> triggerLocalSos(String triggerSource) async {
+    sosDispatchLoading = true;
+    notifyListeners();
+    try {
+      await _sos.saveContacts(contacts);
+      await _sos.saveConfig(sosConfig);
+      final result = await _sos.triggerSos(
+        triggerSource: triggerSource,
+        contacts: contacts,
+        config: sosConfig,
+      );
+      lastSosDispatch = result;
+      return result;
+    } finally {
+      sosDispatchLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> handleInAppVolumeKey(String direction) async {
+    if (!sosConfig.volumePatternEnabled) return false;
+    final matched = _volumeDetector.record(
+      direction,
+      pattern: sosConfig.volumePattern,
+    );
+    if (matched) {
+      await triggerLocalSos('Volume button (${sosConfig.volumePattern})');
+      return true;
+    }
+    return false;
   }
 
   void chooseLanguage(String value) {
@@ -182,12 +332,23 @@ class AppState extends ChangeNotifier {
 
   void setPreference(String key, bool value) {
     preferences[key] = value;
+    if (key == 'gesture') {
+      sosConfig = sosConfig.copyWith(lGestureEnabled: value);
+      _sos.saveConfig(sosConfig);
+    } else if (key == 'location') {
+      sosConfig = sosConfig.copyWith(includeLocation: value);
+      _sos.saveConfig(sosConfig);
+    }
     notifyListeners();
   }
 
   void saveActivation(String phrase, String pattern) {
     secretPhrase = phrase.trim();
     gesturePattern = pattern;
+    if (SosConfig.supportedVolumePatterns.contains(pattern)) {
+      sosConfig = sosConfig.copyWith(volumePattern: pattern);
+      _sos.saveConfig(sosConfig);
+    }
     navigate('sos');
   }
 
@@ -274,6 +435,11 @@ class AppState extends ChangeNotifier {
     session = null;
     authError = null;
     contacts.clear();
+    _sos.saveContacts(contacts);
+    sosConfig = const SosConfig();
+    _sos.saveConfig(sosConfig);
+    lastSosDispatch = null;
+    sosDispatchLoading = false;
     referrals.clear();
     latestAlert = null;
     alertError = null;
@@ -301,6 +467,7 @@ class AppState extends ChangeNotifier {
       contacts
         ..clear()
         ..addAll(loaded);
+      await _sos.saveContacts(contacts);
     } on NetsaApiException catch (error) {
       _handleAuthFailure(error);
       contactsError = error.message;
@@ -312,9 +479,24 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  bool addContact(String name, String phone) {
+  bool addContact(
+    String name,
+    String phone, {
+    String? relationship,
+    bool isPrimary = false,
+  }) {
     if (name.trim().isEmpty || phone.trim().isEmpty) return false;
-    contacts.add(DemoContact(name: name.trim(), phone: phone.trim()));
+    contacts.add(
+      DemoContact(
+        name: name.trim(),
+        phone: phone.trim(),
+        relationship: relationship?.trim().isEmpty == true
+            ? null
+            : relationship?.trim(),
+        isPrimary: isPrimary,
+      ),
+    );
+    _sos.saveContacts(contacts);
     notifyListeners();
     return true;
   }
@@ -372,6 +554,7 @@ class AppState extends ChangeNotifier {
       try {
         await _api.deleteTrustedContact(token: token, contactId: contact.id!);
         contacts.removeAt(index);
+        await _sos.saveContacts(contacts);
       } on NetsaApiException catch (error) {
         _handleAuthFailure(error);
         contactsError = error.message;
@@ -384,6 +567,7 @@ class AppState extends ChangeNotifier {
       return;
     }
     contacts.removeAt(index);
+    await _sos.saveContacts(contacts);
     notifyListeners();
   }
 
@@ -440,8 +624,7 @@ class AppState extends ChangeNotifier {
   }
 
   void toggleSession() {
-    sessionActive = !sessionActive;
-    notifyListeners();
+    toggleSosProtection();
   }
 
   void setReportDraft(String text, String selectedCategory) {
@@ -998,6 +1181,11 @@ class AppState extends ChangeNotifier {
     authError = null;
     authLoading = false;
     contacts.clear();
+    _sos.saveContacts(contacts);
+    sosConfig = const SosConfig();
+    _sos.saveConfig(sosConfig);
+    lastSosDispatch = null;
+    sosDispatchLoading = false;
     contactsError = null;
     latestAlert = null;
     alertError = null;
@@ -1046,6 +1234,8 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _sosSubscription?.cancel();
+    if (_ownsSos) _sos.dispose();
     if (_ownsApi) _api.close();
     super.dispose();
   }
