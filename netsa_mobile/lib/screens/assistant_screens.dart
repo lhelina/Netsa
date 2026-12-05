@@ -21,11 +21,30 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final _message = TextEditingController();
+  final _scrollController = ScrollController();
 
   @override
   void dispose() {
     _message.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _send() {
+    final text = _message.text.trim();
+    if (widget.state.chatLoading || text.isEmpty) return;
+    widget.state.sendMessage(text);
+    _message.clear();
+    FocusScope.of(context).unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   @override
@@ -71,10 +90,54 @@ class _ChatScreenState extends State<ChatScreen> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
               ),
-              labelStyle: const TextStyle(
-                color: AppColors.burgundy,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Back',
+                    onPressed: state.goBack,
+                    icon: const Icon(Icons.arrow_back, color: AppColors.text),
+                  ),
+                  const SizedBox(width: 4),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Netsa AI',
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Private · Conversations are not saved',
+                          style: TextStyle(
+                            color: AppColors.secondaryText,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (state.messages.isNotEmpty)
+                    IconButton(
+                      tooltip: 'Clear conversation',
+                      onPressed: state.clearChat,
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: AppColors.secondaryText,
+                      ),
+                    ),
+                  IconButton(
+                    tooltip: 'Quick exit to calculator',
+                    onPressed: () => state.navigate('disguise'),
+                    icon: const Icon(
+                      Icons.exit_to_app_rounded,
+                      color: AppColors.text,
+                    ),
+                  ),
+                ],
               ),
               label: Text(widget.state.tr(prompt)),
               onPressed: widget.state.chatLoading
@@ -125,8 +188,8 @@ class _ChatScreenState extends State<ChatScreen> {
         'This is not professional advice.',
         icon: Icons.info_outline,
       ),
-    ],
-  );
+    );
+  }
 }
 
 class _ChatBubble extends StatelessWidget {
@@ -140,23 +203,24 @@ class _ChatBubble extends StatelessWidget {
     alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
     child: Container(
       constraints: BoxConstraints(
-        maxWidth: MediaQuery.sizeOf(context).width * .75,
+        maxWidth: MediaQuery.sizeOf(context).width * .78,
       ),
-      margin: const EdgeInsets.only(bottom: 9),
-      padding: const EdgeInsets.all(13),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: mine ? AppColors.burgundy : AppColors.lightBurgundy,
+        color: mine ? AppColors.burgundy : const Color(0xFFF4F4F5),
         borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(mine ? 16 : 4),
-          topRight: Radius.circular(mine ? 4 : 16),
-          bottomLeft: const Radius.circular(16),
-          bottomRight: const Radius.circular(16),
+          topLeft: Radius.circular(mine ? 18 : 4),
+          topRight: Radius.circular(mine ? 4 : 18),
+          bottomLeft: const Radius.circular(18),
+          bottomRight: const Radius.circular(18),
         ),
       ),
       child: Text(
         text,
         style: TextStyle(
           color: mine ? Colors.white : AppColors.text,
+          fontSize: 14.5,
           height: 1.45,
         ),
       ),
@@ -338,7 +402,7 @@ class DigitalSafetyScreen extends StatelessWidget {
       AppCard(
         icon: Icons.manage_search_rounded,
         title: 'Analyze a threatening message',
-        subtitle: 'Private text analysis demo',
+        subtitle: 'Private text analysis',
         onTap: () => state.navigate('analysis'),
       ),
       AppCard(
@@ -399,7 +463,7 @@ class _ThreatAnalysisScreenState extends State<ThreatAnalysisScreen> {
     kicker: 'Digital safety',
     title: 'Understand the message.',
     description:
-        'Paste fictional threatening text only. Do not upload intimate images.',
+        'Paste threatening text only. Do not upload intimate images.',
     children: [
       AppInput(
         controller: _threat,
@@ -459,7 +523,7 @@ class _ThreatAnalysisScreenState extends State<ThreatAnalysisScreen> {
           onPressed: widget.state.createThreatReport,
         ),
         AppButton(
-          label: 'Save demo evidence',
+          label: 'Save to vault',
           variant: AppButtonVariant.light,
           onPressed: widget.state.saveThreatEvidence,
         ),

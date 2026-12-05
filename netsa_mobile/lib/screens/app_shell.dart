@@ -174,7 +174,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       state: _state,
       kicker: 'Netsa',
       title: 'Screen unavailable',
-      children: [const AppNote('This screen is not part of the demo.')],
+      children: [const AppNote('Screen not found.')],
     ),
   };
 }

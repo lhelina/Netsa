@@ -66,7 +66,7 @@ class _IncidentReportScreenState extends State<IncidentReportScreen> {
       AppInput(
         controller: _draft,
         label: 'What happened?',
-        hint: 'Fictional example only',
+        hint: 'Describe what happened',
         maxLines: 6,
         onChanged: (value) => widget.state.setReportDraft(value, _category),
       ),
@@ -107,9 +107,9 @@ class ReviewReportScreen extends StatelessWidget {
         ),
       ),
       const AppNote(
-        'AI structuring is represented by a category and original statement; no live model is connected.',
+        'Your statement is categorized and stored locally on this device.',
       ),
-      AppButton(label: 'Save private demo record', onPressed: state.saveReport),
+      AppButton(label: 'Save private record', onPressed: state.saveReport),
       AppButton(
         label: 'Request support referral',
         variant: AppButtonVariant.light,
@@ -146,7 +146,7 @@ class _EvidenceVaultScreenState extends State<EvidenceVaultScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete this fictional record?'),
+        title: const Text('Delete this record?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -177,11 +177,11 @@ class _EvidenceVaultScreenState extends State<EvidenceVaultScreen> {
         ),
       AppInput(
         controller: _evidence,
-        label: 'Fictional evidence label',
-        hint: 'Sample screenshot 01',
+        label: 'Evidence label',
+        hint: 'Screenshot or note label',
       ),
       AppButton(
-        label: 'Add demo evidence',
+        label: 'Add evidence',
         onPressed: () {
           widget.state.addEvidence(_evidence.text);
           _evidence.clear();
